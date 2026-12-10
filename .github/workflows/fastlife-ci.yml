@@ -1,5 +1,6 @@
 name: FASTLIFE CODE CI
 
+# Runs only for the fastlife-code branch. Never pushes anything (contents: read).
 on:
   push:
     branches: [fastlife-code]
@@ -22,12 +23,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test deploy/fastlife/proxy.test.mjs
+      - name: Gateway unit + security tests
+        run: |
+          set -o pipefail
+          node --test --test-reporter=spec deploy/fastlife/proxy.test.mjs | tee gw.txt
+          echo "::notice title=Gateway tests::$(grep -E '^. (tests|pass|fail) ' gw.txt | tr '\n' ' ')"
+      - name: Shell syntax
+        run: sh -n deploy/fastlife/start.sh
 
-  build-test:
-    name: Install, build, unit tests (original engine)
+  build:
+    name: Install + full build + typecheck (original engine)
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,34 +45,58 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build
         run: pnpm run build
-      - name: Unit tests
-        run: pnpm run test
+      - name: Typecheck
+        run: pnpm run typecheck
 
-  docker-smoke:
-    name: Docker image + live smoke test
+  unit:
+    name: Engine unit tests ${{ matrix.shard }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      # Same per-test budget upstream grants its hosted-runner lanes.
+      DSH_COVERAGE_TEST_TIMEOUT_MS: '90000'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '^24.22.3'
+      - run: corepack enable
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Prepare bubblewrap (upstream script)
+        run: bash scripts/prepare-ci-bubblewrap.sh
+      - name: Native addon
+        run: pnpm run build:native-system
+      - name: Unit tests (shard)
+        run: pnpm exec vitest run --shard=${{ matrix.shard }}/4 --reporter=dot --reporter=junit --outputFile.junit=junit.xml
+      - name: Exact results
+        if: always()
+        run: node deploy/fastlife/ci/junit-summary.mjs junit.xml "Engine unit tests ${{ matrix.shard }}/4"
+
+  docker:
+    name: Docker image + live container tests
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      HOSTNAME_PUBLIC: fastlife-code.onrender.com
     steps:
       - uses: actions/checkout@v4
       - name: Build image
         run: docker build -f Dockerfile.fastlife -t fastlife-code .
-      - name: Run container and check login flow
+      - name: Start container (Render-like environment)
         run: |
-          PW="ci-$(openssl rand -hex 12)"
-          docker run -d --name fl -p 10000:10000 -e FASTLIFE_ACCESS_PASSWORD="$PW" fastlife-code
-          for i in $(seq 1 90); do
-            if curl -fs http://127.0.0.1:10000/__fastlife/health; then echo; echo "healthy after ${i}x2s"; break; fi
-            sleep 2
-          done
-          curl -fs http://127.0.0.1:10000/__fastlife/health
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10000/)" = 302
-          curl -s -D h.txt -o /dev/null -d "password=$PW" http://127.0.0.1:10000/__fastlife/login
-          grep -q '303' h.txt
-          G=$(grep -i set-cookie h.txt | sed 's/.*\(fastlife_gate=[^;]*\).*/\1/')
-          LOC=$(grep -i '^location' h.txt | tr -d '\r' | cut -d' ' -f2)
-          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $G" "http://127.0.0.1:10000$LOC")
-          echo "DSH token exchange status: $code"; test "$code" = 303
-          echo "bwrap usable in container: $(docker exec fl sh -c 'bwrap --ro-bind / / true && echo yes || echo no')"
-      - name: Container logs
+          echo "PW=ci-$(openssl rand -hex 12)" >> "$GITHUB_ENV"
+          export PW=$(grep ^PW= "$GITHUB_ENV" | tail -1 | cut -d= -f2)
+          docker run -d --name fl -p 10000:10000 \
+            -e FASTLIFE_ACCESS_PASSWORD="$PW" -e FASTLIFE_GATE_SECRET="$(openssl rand -hex 32)" \
+            -e RENDER_EXTERNAL_HOSTNAME=$HOSTNAME_PUBLIC -e RENDER_EXTERNAL_URL=https://$HOSTNAME_PUBLIC \
+            fastlife-code
+      - name: Live tests
+        run: bash deploy/fastlife/ci/container-tests.sh
+      - name: Container logs (token redacted)
         if: always()
         run: docker logs fl 2>&1 | sed -E 's/token=[^& ]+/token=<redacted>/g' | tail -200

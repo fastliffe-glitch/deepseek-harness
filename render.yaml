@@ -18,4 +18,4 @@ services:
       - key: GH_TOKEN
         sync: false        # optional: fine-grained GitHub token for gh / git push
       - key: FASTLIFE_GATE_SECRET
-        generateValue: true
+        generateValue: true  # Render generates it; keeps sign-ins valid across restarts

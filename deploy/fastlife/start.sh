@@ -22,6 +22,15 @@ unset GITHUB_TOKEN 2>/dev/null || true
 export DSH_HOME
 mkdir -p "$DSH_HOME" "$FASTLIFE_WORKSPACES"
 
+# Sandbox probe (informational): DSH runs agent commands through bwrap, then
+# Landlock, and refuses with SANDBOX_UNAVAILABLE rather than running unconfined.
+if command -v bwrap >/dev/null 2>&1 && bwrap --ro-bind / / --dev /dev --unshare-pid --proc /proc --die-with-parent -- true 2>/dev/null; then
+  echo "[fastlife] sandbox probe: bwrap usable"
+else
+  echo "[fastlife] sandbox probe: bwrap NOT usable on this host (kernel $(uname -r)); DSH will try Landlock, else refuse agent shell commands"
+fi
+[ -n "${DEEPSEEK_API_KEY:-}" ] && echo "[fastlife] DEEPSEEK_API_KEY is set" || echo "[fastlife] WARNING: DEEPSEEK_API_KEY is not set: the agent cannot reach DeepSeek" >&2
+
 public="${FASTLIFE_PUBLIC_URL:-${RENDER_EXTERNAL_URL:-http://localhost:${PORT:-10000}}}"
 host="${RENDER_EXTERNAL_HOSTNAME:-localhost}"
 

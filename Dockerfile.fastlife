@@ -25,7 +25,11 @@ RUN corepack enable \
   && pnpm run build:artifacts
 
 # Run unprivileged.
-RUN useradd -m -u 10001 fastlife && mkdir -p /data && chown -R fastlife:fastlife /data /app
+# FASTLIFE CODE role skills (architect, developer, debugger, tester, security,
+# devops) installed where DSH discovers user skills: ~/.agents/skills.
+RUN useradd -m -u 10001 fastlife && mkdir -p /data /home/fastlife/.agents/skills \
+  && cp -r /app/deploy/fastlife/skills/. /home/fastlife/.agents/skills/ \
+  && chown -R fastlife:fastlife /data /app /home/fastlife
 USER fastlife
 ENV HOME=/home/fastlife DSH_HOME=/data/dsh FASTLIFE_WORKSPACES=/data/workspaces PORT=10000
 EXPOSE 10000
