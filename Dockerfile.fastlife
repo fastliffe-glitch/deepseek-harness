@@ -1,0 +1,33 @@
+# FASTLIFE CODE — container image for the original DeepSeek Harness Web UI.
+# Engine is built from this repository unchanged; only deploy/fastlife/ is added.
+FROM node:24-bookworm-slim
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PNPM_HOME=/pnpm \
+    PATH=/pnpm:$PATH \
+    CI=true
+
+# git (agent Git ops), gh (GitHub forge provider), bubblewrap (DSH Linux sandbox rung),
+# build tools for native deps (node-pty, koffi).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl git bubblewrap python3 make g++ procps \
+  && mkdir -p -m 755 /etc/apt/keyrings \
+  && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /etc/apt/keyrings/githubcli-archive-keyring.gpg \
+  && chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
+  && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github-cli.list \
+  && apt-get update && apt-get install -y --no-install-recommends gh \
+  && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY . .
+RUN corepack enable \
+  && pnpm install --frozen-lockfile \
+  && pnpm run build:artifacts
+
+# Run unprivileged.
+RUN useradd -m -u 10001 fastlife && mkdir -p /data && chown -R fastlife:fastlife /data /app
+USER fastlife
+ENV HOME=/home/fastlife DSH_HOME=/data/dsh FASTLIFE_WORKSPACES=/data/workspaces PORT=10000
+EXPOSE 10000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s CMD curl -fs http://127.0.0.1:${PORT}/__fastlife/health || exit 1
+CMD ["sh", "/app/deploy/fastlife/start.sh"]

@@ -1,0 +1,21 @@
+# FASTLIFE CODE — Render Blueprint (free plan demo: no persistent disk,
+# sleeps when idle, files and sessions are lost on restart/redeploy).
+services:
+  - type: web
+    name: fastlife-code
+    runtime: docker
+    plan: free
+    branch: fastlife-code
+    dockerfilePath: ./Dockerfile.fastlife
+    dockerContext: .
+    healthCheckPath: /__fastlife/health
+    autoDeploy: true
+    envVars:
+      - key: FASTLIFE_ACCESS_PASSWORD
+        sync: false        # you type it in the Render dashboard (>= 12 chars)
+      - key: DEEPSEEK_API_KEY
+        sync: false        # secret, server-side only
+      - key: GH_TOKEN
+        sync: false        # optional: fine-grained GitHub token for gh / git push
+      - key: FASTLIFE_GATE_SECRET
+        generateValue: true
