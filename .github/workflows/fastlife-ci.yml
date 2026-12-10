@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Required by the engine's own scripts/ci-workflow.spec.ts: every workflow file
+# carries the experimental compiler switch, read from one repository variable.
+env:
+  DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
+
 concurrency:
   group: fastlife-ci-${{ github.ref }}
   cancel-in-progress: true
@@ -60,6 +65,12 @@ jobs:
       # Same per-test budget upstream grants its hosted-runner lanes.
       DSH_COVERAGE_TEST_TIMEOUT_MS: '90000'
     steps:
+      # Same runner preparation as upstream ci.yml coverage lanes: a private
+      # TMPDIR (tmpdir() distinct from /tmp) and the compile cache off /tmp.
+      - name: Use runner-owned temporary storage
+        run: |
+          echo "TMPDIR=${{ runner.temp }}" >> "$GITHUB_ENV"
+          echo "NODE_COMPILE_CACHE=${{ runner.temp }}/node-compile-cache" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:

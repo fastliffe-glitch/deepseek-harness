@@ -5,7 +5,11 @@ set -u
 B=http://127.0.0.1:10000
 H="${HOSTNAME_PUBLIC:-fastlife-code.onrender.com}"
 FAILS=0
-ok()   { echo "::notice title=PASS::$1"; }
+PASSED=0
+PASSLIST=""
+# GitHub keeps only 10 notices per step: PASS lines are printed in the log and
+# grouped into one final annotation so every result is readable from the API.
+ok()   { echo "PASS: $1"; PASSED=$((PASSED+1)); PASSLIST="$PASSLIST | $1"; }
 ko()   { echo "::error title=FAIL::$1"; FAILS=$((FAILS+1)); }
 chk()  { if [ "$2" = "$3" ]; then ok "$1 ($2)"; else ko "$1: expected $3, got $2"; fi; }
 c()    { curl -s -H "Host: $H" -H 'X-Forwarded-Proto: https' "$@"; }
@@ -70,10 +74,11 @@ if docker logs fl 2>&1 | grep -qF "$PW"; then ko "password leaked in logs"; else
 SK=$(docker exec fl sh -c 'ls /home/fastlife/.agents/skills | grep -c ^fastlife-')
 chk "6 FASTLIFE role skills installed for DSH" "$SK" 6
 for t in git gh bwrap; do if docker exec fl sh -c "command -v $t" >/dev/null; then ok "$t present in image"; else ko "$t missing"; fi; done
-echo "::notice title=INFO sandbox::$(docker logs fl 2>&1 | grep 'sandbox probe' | head -1)"
+SANDBOX_LINE="$(docker logs fl 2>&1 | grep 'sandbox probe' | head -1)"
+echo "INFO: $SANDBOX_LINE"
 DS=$(docker exec fl curl -s -o /dev/null -w '%{http_code}' --max-time 15 -X POST https://api.deepseek.com/anthropic/v1/messages -H 'content-type: application/json' -d '{}')
 chk "DeepSeek API reachable from the container (401 without key)" "$DS" 401
-echo "::notice title=NOT RUN::Real DeepSeek conversation not tested: no DEEPSEEK_API_KEY in CI (secret stays with the owner)"
+NOTRUN="Real DeepSeek conversation not tested: no DEEPSEEK_API_KEY in CI (secret stays with the owner)"
 
 # 7. restart / persistence (same container filesystem, same FASTLIFE_GATE_SECRET)
 docker restart fl >/dev/null
@@ -85,5 +90,7 @@ elif [ "$R" = 303 ]; then ok "DSH session re-established automatically after res
 else ko "after restart, signed-in user gets $R"; fi
 chk "after restart, gate-only browser goes to DSH entry, not to the login page" "$(code -H "Cookie: $G" -H 'Accept: text/html' $B/)" 303
 
-echo "::notice title=Container tests::failures=$FAILS"
+echo "::notice title=Container tests::passed=$PASSED failures=$FAILS${PASSLIST}"
+echo "::notice title=INFO sandbox::${SANDBOX_LINE:-no sandbox probe line}"
+echo "::notice title=NOT RUN::$NOTRUN"
 exit $FAILS
