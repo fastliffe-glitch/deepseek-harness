@@ -4,6 +4,10 @@ Interface de développement IA accessible depuis Safari (iPhone), construite sur
 moteur **DeepSeek Harness original, non modifié**. Branche : `fastlife-code`.
 `master` n'est jamais modifié.
 
+> **Plateforme recommandée : Northflank** — guide pas à pas pour iPhone :
+> [`NORTHFLANK_DEPLOY.md`](../../NORTHFLANK_DEPLOY.md). La configuration Render
+> ci-dessous reste disponible comme alternative.
+
 ## Architecture
 
 ```
