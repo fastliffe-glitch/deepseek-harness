@@ -1,6 +1,6 @@
 // FASTLIFE CODE — gateway in front of the original DeepSeek Harness Web UI.
 // Why: `dsh web` deliberately refuses wildcard binds (0.0.0.0), but Render
-// requires 0.0.0.0:$PORT. DSH stays on 127.0.0.1 unchanged; this gateway is
+// requires 0.0.0.0:$PORT (Northflank: the EXPOSEd port). DSH stays on 127.0.0.1 unchanged; this gateway is
 // the only public listener. It adds a password gate, then hands the browser
 // the DSH launch-token entry so DSH signs its own session cookie.
 // It also injects the FASTLIFE CODE identity (title, PWA meta, stylesheet,
@@ -17,7 +17,17 @@ const DSH_PORT = Number(process.env.FASTLIFE_DSH_PORT || 3080)
 const PASSWORD = process.env.FASTLIFE_ACCESS_PASSWORD || ''
 const COOKIE = 'fastlife_gate'
 const MAX_AGE = Number(process.env.FASTLIFE_SESSION_MAX_AGE || 60 * 60 * 24 * 30)
-const SECRET = process.env.FASTLIFE_GATE_SECRET || randomBytes(32).toString('hex')
+// Cookie-signing key. FASTLIFE_GATE_SECRET wins; otherwise it is derived from the
+// access password, so sign-ins survive restarts without a second secret to type,
+// and changing the password signs every browser out.
+const SECRET = process.env.FASTLIFE_GATE_SECRET ||
+  (PASSWORD ? createHmac('sha256', 'fastlife-gate-secret-v1').update(PASSWORD).digest('hex') : randomBytes(32).toString('hex'))
+// Behind a TLS-terminating edge (Northflank, Render) the public URL is https:
+// cookies are then always Secure, even if the edge omits X-Forwarded-Proto.
+const ASSUME_HTTPS = process.env.FASTLIFE_ASSUME_HTTPS === '1'
+// Header carrying the real client IP, set by the platform edge. Default: the
+// right-most X-Forwarded-For entry (appended by the edge, not spoofable by the client).
+const IP_HEADER = String(process.env.FASTLIFE_CLIENT_IP_HEADER || '').toLowerCase()
 const DSH_CMD = process.env.FASTLIFE_DSH_CMD
 const MAX_FAILS_PER_IP = 10
 const MAX_FAILS_GLOBAL = 200
@@ -27,7 +37,7 @@ if (PASSWORD.length < 12) {
   console.error('[fastlife] FASTLIFE_ACCESS_PASSWORD must be set (>= 12 chars). Refusing to start.')
   process.exit(1)
 }
-if (!process.env.FASTLIFE_GATE_SECRET) console.warn('[fastlife] FASTLIFE_GATE_SECRET not set: sign-ins will not survive a restart.')
+if (!process.env.FASTLIFE_GATE_SECRET) console.log('[fastlife] FASTLIFE_GATE_SECRET not set: signing key derived from the access password (sign-ins survive restarts).')
 
 const asset = name => readFileSync(new URL(`./public/${name}`, import.meta.url))
 const BRAND_CSS = asset('brand.css')
@@ -64,7 +74,7 @@ function startDsh() {
 }
 
 // ---- helpers ---------------------------------------------------------------
-const isHttps = req => String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https'
+const isHttps = req => ASSUME_HTTPS || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https'
 const sign = v => createHmac('sha256', SECRET).update(v).digest('base64url')
 function makeGate() { const exp = String(Math.floor(Date.now() / 1000) + MAX_AGE); return `${exp}.${sign(exp)}` }
 function gateCookie(req, value, maxAge) {
@@ -83,10 +93,14 @@ function pwOk(given) {
   const b = createHmac('sha256', SECRET).update(PASSWORD).digest()
   return timingSafeEqual(a, b)
 }
-// Render's edge sets these; the socket address is the edge itself.
+// Client IP for the failed-login limiter. Client-supplied headers are never
+// trusted blindly: an explicit platform header (FASTLIFE_CLIENT_IP_HEADER), else
+// the last X-Forwarded-For hop (added by the edge), else the socket address.
 function clientIp(req) {
   const h = req.headers
-  return String(h['cf-connecting-ip'] || h['true-client-ip'] || String(h['x-forwarded-for'] || '').split(',')[0] || req.socket.remoteAddress).trim().slice(0, 64)
+  let ip = IP_HEADER ? String(h[IP_HEADER] || '') : ''
+  if (!ip && h['x-forwarded-for']) ip = String(h['x-forwarded-for']).split(',').map(x => x.trim()).filter(Boolean).pop() || ''
+  return String(ip || req.socket.remoteAddress || 'unknown').trim().slice(0, 64)
 }
 
 // Failed-login limiter: per IP and global, sliding 15-minute window.
@@ -149,6 +163,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname
 
   // public, secret-free endpoints
+  if (p === '/__fastlife/live') return send(req, res, 200, 'alive', { 'content-type': 'text/plain' })
   if (p === '/__fastlife/health') return send(req, res, dshReady ? 200 : 503, dshReady ? 'ok' : 'starting', { 'content-type': 'text/plain' })
   if (p === '/__fastlife/brand.css') return send(req, res, 200, BRAND_CSS, { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'public, max-age=300' })
   if (p === '/__fastlife/brand.js') return send(req, res, 200, BRAND_JS, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=300' })

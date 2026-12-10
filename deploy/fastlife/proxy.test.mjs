@@ -54,8 +54,8 @@ test('unauthenticated page redirects to login', async () => {
   assert.equal(r.status, 302); assert.equal(r.headers.get('location'), '/__fastlife/login')
 })
 test('unauthenticated API is refused', async () => { assert.equal((await fetch(B + '/api/x')).status, 401) })
-test('wrong password is refused', async () => { assert.equal((await login('nope', { 'cf-connecting-ip': '1.1.1.1' })).status, 401) })
-test('empty password is refused', async () => { assert.equal((await login('', { 'cf-connecting-ip': '1.1.1.2' })).status, 401) })
+test('wrong password is refused', async () => { assert.equal((await login('nope', { 'x-forwarded-for': '1.1.1.1' })).status, 401) })
+test('empty password is refused', async () => { assert.equal((await login('', { 'x-forwarded-for': '1.1.1.2' })).status, 401) })
 test('forged gate cookie is refused', async () => {
   assert.equal((await fetch(B + '/api/x', { headers: { cookie: 'fastlife_gate=9999999999.forged' } })).status, 401)
 })
@@ -96,11 +96,11 @@ test('logout clears the gate cookie', async () => {
 
 // --- security
 test('login is rate limited per client after 10 failures, even for the right password', async () => {
-  const ip = { 'cf-connecting-ip': '9.9.9.9' }
+  const ip = { 'x-forwarded-for': '9.9.9.9' }
   for (let i = 0; i < 10; i++) assert.equal((await login('bad' + i, ip)).status, 401)
   const r = await login(PW, ip)
   assert.equal(r.status, 429); assert.equal(r.headers.get('retry-after'), '900')
-  assert.equal((await login(PW, { 'cf-connecting-ip': '8.8.8.8' })).status, 303)
+  assert.equal((await login(PW, { 'x-forwarded-for': '8.8.8.8' })).status, 303)
 })
 test('oversized login body is rejected with 413', async () => {
   const r = await fetch(B + '/__fastlife/login', { method: 'POST', body: 'password=' + 'x'.repeat(10000), headers: { 'content-type': 'application/x-www-form-urlencoded' } })
@@ -155,3 +155,50 @@ test('WebSocket upgrade is forwarded when signed in, without the gate cookie', a
   assert.match(d, /X-Seen-Cookie: dsh_s=ok\r\n/)
 })
 test('WebSocket upgrade is refused when not signed in', async () => { assert.match(await ws(), /401/) })
+
+// --- Northflank profile: no FASTLIFE_GATE_SECRET, TLS at the edge, X-Forwarded-For appended by the edge
+const NF_PORT = PORT + 5
+const NF = `http://127.0.0.1:${NF_PORT}`
+async function startNf(password, extra = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'flnf-'))
+  writeFileSync(join(dir, 'fake.mjs'), fake.replaceAll(String(DSH_PORT), String(DSH_PORT + 5)))
+  const env = { ...process.env, PORT: String(NF_PORT), FASTLIFE_DSH_PORT: String(DSH_PORT + 5), FASTLIFE_ACCESS_PASSWORD: password, FASTLIFE_ASSUME_HTTPS: '1', FASTLIFE_DSH_CMD: `exec node ${join(dir, "fake.mjs")}`, ...extra }
+  delete env.FASTLIFE_GATE_SECRET
+  const p = spawn(process.execPath, [join(here, 'proxy.mjs')], { env })
+  let out = ''; p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d)
+  for (let i = 0; i < 50; i++) {
+    try { if ((await fetch(NF + '/__fastlife/health')).status === 200) return { p, out: () => out } } catch {}
+    await new Promise(r => setTimeout(r, 100))
+  }
+  p.kill(); throw new Error('northflank-profile gateway not healthy: ' + out)
+}
+const stop = p => new Promise(r => { p.on('exit', r); p.kill('SIGTERM') })
+const nfLogin = (pw, headers = {}) => fetch(NF + '/__fastlife/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers }, body: 'password=' + encodeURIComponent(pw) })
+
+test('northflank: liveness endpoint answers 200 without auth and leaks nothing', async () => {
+  const r = await fetch(B + '/__fastlife/live'); assert.equal(r.status, 200); assert.equal(await r.text(), 'alive')
+})
+test('northflank: sign-in survives a restart without FASTLIFE_GATE_SECRET; a new password signs everyone out', async () => {
+  let g = await startNf(PW)
+  const r = await nfLogin(PW, { 'x-forwarded-for': '10.0.0.1' })
+  assert.equal(r.status, 303)
+  const sc = r.headers.get('set-cookie')
+  assert.match(sc, /; Secure/, 'cookie must be Secure when FASTLIFE_ASSUME_HTTPS=1, even without X-Forwarded-Proto')
+  assert.match(g.out(), /derived from the access password/)
+  const cookie = sc.match(/fastlife_gate=[^;]+/)[0]
+  await stop(g.p)
+  g = await startNf(PW)
+  assert.equal((await fetch(NF + '/__fastlife/session', { headers: { cookie } })).status, 200)
+  await stop(g.p)
+  g = await startNf(PW + '-rotated')
+  assert.equal((await fetch(NF + '/__fastlife/session', { headers: { cookie } })).status, 401)
+  await stop(g.p)
+})
+test('northflank: a client cannot dodge the login limiter by forging X-Forwarded-For', async () => {
+  const g = await startNf(PW)
+  // the edge appends the real client address as the last hop; the client controls only the left part
+  for (let i = 0; i < 10; i++) assert.equal((await nfLogin('bad' + i, { 'x-forwarded-for': `198.51.100.${i}, 192.0.2.77` })).status, 401)
+  assert.equal((await nfLogin(PW, { 'x-forwarded-for': 'spoofed, 192.0.2.77' })).status, 429)
+  assert.equal((await nfLogin(PW, { 'x-forwarded-for': '192.0.2.78' })).status, 303)
+  await stop(g.p)
+})
