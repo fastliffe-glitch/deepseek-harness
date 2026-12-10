@@ -1,0 +1,21 @@
+/* FASTLIFE CODE identity layer, injected by the gateway into DSH documents.
+   Deliberately small: it must never hide or break DSH features. */
+html { -webkit-text-size-adjust: 100%; }
+html, body { background-color: #0b0d12; }
+/* iOS Safari zooms on focus when a field is under 16px: keep fields at 16px on touch devices. */
+@media (hover: none) and (pointer: coarse) {
+  input, textarea, select, [contenteditable="true"] { font-size: max(16px, 1em) !important; }
+}
+#fastlife-status {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 2147483647;
+  display: none; align-items: center; gap: 8px; max-width: calc(100vw - 24px);
+  padding: 10px 14px; border-radius: 999px; border: 1px solid #2a2f45;
+  background: rgba(20, 24, 38, .96); color: #e8eaf2;
+  font: 600 14px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .45);
+}
+#fastlife-status[data-state="offline"], #fastlife-status[data-state="expired"], #fastlife-status[data-state="starting"] { display: flex; }
+#fastlife-status .dot { width: 9px; height: 9px; border-radius: 50%; background: #ff7a90; flex: none; }
+#fastlife-status[data-state="starting"] .dot { background: #fbbf24; }
+#fastlife-status a { color: #7dd3fc; }
