@@ -1,5 +1,8 @@
 # FASTLIFE CODE — container image for the original DeepSeek Harness Web UI.
 # Engine is built from this repository unchanged; only deploy/fastlife/ is added.
+# Platforms: Northflank (combined service, Dockerfile /Dockerfile.fastlife, context /,
+# public HTTP port 10000) and Render (render.yaml). No secret is baked in: the
+# password and API keys arrive as runtime variables only.
 FROM node:24-bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -8,9 +11,10 @@ ENV DEBIAN_FRONTEND=noninteractive \
     CI=true
 
 # git (agent Git ops), gh (GitHub forge provider), bubblewrap (DSH Linux sandbox rung),
-# build tools for native deps (node-pty, koffi).
+# build tools for native deps (node-pty, koffi), musl-tools for the engine's static
+# Landlock launcher (landlock-run), the second rung of DSH's Linux sandbox chain.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl git bubblewrap python3 make g++ procps \
+      ca-certificates curl git bubblewrap musl-tools python3 make g++ procps \
   && mkdir -p -m 755 /etc/apt/keyrings \
   && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /etc/apt/keyrings/githubcli-archive-keyring.gpg \
   && chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
@@ -22,7 +26,11 @@ WORKDIR /app
 COPY . .
 RUN corepack enable \
   && pnpm install --frozen-lockfile \
-  && pnpm run build:artifacts
+  && pnpm run build:artifacts \
+  && pnpm --dir native/system run build:ts \
+  && pnpm --dir native/system run build:native \
+  && ls -l native/system/packages/linux-*/bin/landlock-run
+# ^ same commands as upstream .github/workflows/sandbox.yml "Build Landlock launcher".
 
 # Run unprivileged.
 # FASTLIFE CODE role skills (architect, developer, debugger, tester, security,
