@@ -1,0 +1,71 @@
+name: FASTLIFE CODE CI
+
+on:
+  push:
+    branches: [fastlife-code]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fastlife-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gateway:
+    name: Gateway tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test deploy/fastlife/proxy.test.mjs
+
+  build-test:
+    name: Install, build, unit tests (original engine)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '^24.22.3'
+      - run: corepack enable
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm run build
+      - name: Unit tests
+        run: pnpm run test
+
+  docker-smoke:
+    name: Docker image + live smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -f Dockerfile.fastlife -t fastlife-code .
+      - name: Run container and check login flow
+        run: |
+          PW="ci-$(openssl rand -hex 12)"
+          docker run -d --name fl -p 10000:10000 -e FASTLIFE_ACCESS_PASSWORD="$PW" fastlife-code
+          for i in $(seq 1 90); do
+            if curl -fs http://127.0.0.1:10000/__fastlife/health; then echo; echo "healthy after ${i}x2s"; break; fi
+            sleep 2
+          done
+          curl -fs http://127.0.0.1:10000/__fastlife/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10000/)" = 302
+          curl -s -D h.txt -o /dev/null -d "password=$PW" http://127.0.0.1:10000/__fastlife/login
+          grep -q '303' h.txt
+          G=$(grep -i set-cookie h.txt | sed 's/.*\(fastlife_gate=[^;]*\).*/\1/')
+          LOC=$(grep -i '^location' h.txt | tr -d '\r' | cut -d' ' -f2)
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $G" "http://127.0.0.1:10000$LOC")
+          echo "DSH token exchange status: $code"; test "$code" = 303
+          echo "bwrap usable in container: $(docker exec fl sh -c 'bwrap --ro-bind / / true && echo yes || echo no')"
+      - name: Container logs
+        if: always()
+        run: docker logs fl 2>&1 | sed -E 's/token=[^& ]+/token=<redacted>/g' | tail -200
