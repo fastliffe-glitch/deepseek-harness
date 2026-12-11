@@ -42,15 +42,36 @@ l'agent (`git`, `gh` présents dans l'image), skills.
 **Pas d'éditeur de fichiers intégré** dans l'interface Web du moteur : les fichiers
 sont modifiés par l'agent ou dans le terminal. FASTLIFE CODE ne simule pas d'éditeur.
 
-## Agents spécialisés
+## Sous-agents et rôles FASTLIFE
 
-Le moteur n'a pas d'orchestrateur multi-agents avec tableau de bord de statuts
-(Working / Testing / Reviewing / Completed). Ce tableau **n'est pas construit**, car il
-serait factice. Les rôles Architect, Developer, Debugger, Tester, Security et DevOps
-sont fournis comme **skills natifs** du moteur (`fastlife-architect`, etc.) : l'agent
-les charge quand la demande correspond, ou à la demande (« utilise le skill
-fastlife-tester »). Leur installation est vérifiée en CI ; leur usage par l'agent
-nécessite une clé DeepSeek et se vérifie après le déploiement.
+Le moteur DeepSeek Harness inclut déjà une vraie délégation multi-agents :
+le preset Web standard monte le service `dsh-subagent`, le backend local
+`spawn`, l'outil de délégation `subagent` et les contrôles de sous-agents.
+Le panneau natif **Sous-agents** affiche les enfants réellement créés, leur activité,
+leur durée et leur progression ; les conversations enfants peuvent être ouvertes
+et poursuivies quand leur mode le permet. Il ne faut pas confondre cette fonction
+native avec les six skills de rôle listés plus bas.
+
+La capacité du runtime est de **8 sous-agents actifs par équipe par défaut**
+(`maxActiveSubagents`), et le preset standard limite la profondeur à 1 par défaut
+(`maxDepth`). Ces paramètres sont configurables dans **Plugins → Subagent**.
+Cette capacité est une limite maximale, pas une promesse que huit agents seront
+créés à chaque demande : le modèle doit réellement appeler l'outil de délégation.
+Le démarrage réel dépend aussi d'une clé DeepSeek valide, d'un modèle disponible,
+et de la configuration du preset actif. Les agents enfants héritent du modèle
+parent par défaut, sauf configuration de sélection distincte.
+
+FASTLIFE ajoute six **skills spécialisés** (ce ne sont pas six agents persistants) :
+Architect, Developer, Debugger, Tester, Security et DevOps. Ils guident l'agent
+principal lorsqu'ils sont pertinents ou demandés. Leur présence dans l'image est
+vérifiée en CI ; leur usage effectif dépend de la configuration du moteur après
+déploiement.
+
+Le cockpit FASTLIFE personnalisé avec huit cartes d'agents, flux inter-agents,
+journal d'événements et états détaillés propres à FASTLIFE **n'est pas encore
+développé**. Tant qu'il n'est pas branché aux événements réels du runtime, il ne
+doit pas afficher d'activité simulée. La base native permet toutefois de suivre
+les vrais sous-agents dans le panneau existant.
 
 ## GitHub
 
