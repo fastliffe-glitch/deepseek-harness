@@ -4,6 +4,8 @@
 # X-Forwarded-Proto: https, X-Forwarded-For appended by the edge.
 set -u
 B=http://127.0.0.1:10000
+# WebSocket handshake keys are nonces, not fixed credentials.
+WS_KEY="$(openssl rand -base64 16 | tr -d '\n')"
 H="${HOSTNAME_PUBLIC:-p01--fastlife-code--ci0000000000.code.run}"
 FAILS=0
 PASSED=0
@@ -38,7 +40,7 @@ docker logs fl 2>&1 | grep -qF "derived from the access password" && ok "no FAST
 # 2. access without password
 chk "no password: page redirects to login" "$(code $B/)" 302
 chk "no password: API refused" "$(code $B/api/remote.mux)" 401
-chk "no password: WebSocket refused" "$(code --http1.1 --max-time 5 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' $B/api/remote.mux)" 401
+chk "no password: WebSocket refused" "$(code --http1.1 --max-time 5 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H "Sec-WebSocket-Key: $WS_KEY" $B/api/remote.mux)" 401
 chk "wrong password refused" "$(code -d 'password=wrong-password-123' $B/__fastlife/login)" 401
 chk "forged gate cookie refused" "$(code -H 'Cookie: fastlife_gate=9999999999.forged' $B/api/x)" 401
 
@@ -63,7 +65,7 @@ grep -q '<title>FASTLIFE CODE</title>' index.html && grep -q '/__fastlife/brand.
 ASSET=$(grep -o 'src="[^"]*\.js"' index.html | grep -v __fastlife | head -1 | cut -d'"' -f2)
 if [ -n "$ASSET" ]; then chk "DSH frontend asset $ASSET served" "$(code -H "Cookie: $CK" "$B/${ASSET#./}")" 200; else ko "no DSH script asset in index"; fi
 chk "session endpoint" "$(code -H "Cookie: $CK" $B/__fastlife/session)" 200
-WS=$(c -i --http1.1 --max-time 5 -H "Cookie: $CK" -H "Origin: https://$H" -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' $B/api/remote.mux | head -1 | cut -d' ' -f2)
+WS=$(c -i --http1.1 --max-time 5 -H "Cookie: $CK" -H "Origin: https://$H" -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H "Sec-WebSocket-Key: $WS_KEY" $B/api/remote.mux | head -1 | cut -d' ' -f2)
 chk "engine WebSocket (agent/terminal channel) opens with the DSH session" "$WS" 101
 
 # 5. security
