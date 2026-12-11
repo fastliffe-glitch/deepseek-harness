@@ -85,6 +85,11 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build
         run: pnpm run build
+      - name: Validate FASTLIFE Agent Team profile overlay
+        run: |
+          node --import tsx/esm apps/cli/src/bin.ts web --patch deploy/fastlife/fastlife.patch.yml --dump-config > fastlife-profile.yml
+          grep -q 'defaultEnabled: true' fastlife-profile.yml
+          grep -q 'maxTasks: 256' fastlife-profile.yml
       - name: Typecheck
         run: pnpm run typecheck
 

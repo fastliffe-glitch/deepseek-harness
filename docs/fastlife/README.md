@@ -26,9 +26,9 @@ seul point d'entrée public (voir `docs/user/guide/public-deployments.md` du mot
 | Fichier | Rôle |
 |---|---|
 | `deploy/fastlife/proxy.mjs` | Passerelle sans dépendance : mot de passe, cookie signé HMAC 30 j, limitation des échecs (10 / 15 min par IP, 200 global), 413 au-delà de 4 Ko, CSP/HSTS/nosniff/DENY, WebSocket, Host préservé, jeton de lancement DSH jamais journalisé, reconnexion automatique après redémarrage du moteur (avec anti-boucle). |
-| `deploy/fastlife/public/` | Thème sombre, police 16 px (évite le zoom iOS), pastille d'état (hors ligne, moteur qui redémarre, session expirée). |
-| `deploy/fastlife/skills/` | 6 rôles en skills natifs DSH, installés dans `~/.agents/skills`. |
-| `deploy/fastlife/start.sh` | Connecte `gh` avec `GH_TOKEN` puis retire le jeton de l'environnement ; sonde bwrap ; lance `dsh web`. |
+| `deploy/fastlife/public/` | Identité FASTLIFE, thème sombre, adaptation tactile iPhone et habillage des panneaux natifs Sous-agents / Mission à partir de données réelles. |
+| `deploy/fastlife/skills/` | 9 skills natifs DSH : Architect, Developer, Debugger, Tester, Security, DevOps, Orchestrator, UI et Video. |
+| `deploy/fastlife/fastlife.patch.yml` | Active Agent Teams pour les nouvelles Sessions ; les Sessions existantes gardent leur réglage enregistré. |\n| `deploy/fastlife/start.sh` | Connexion GitHub facultative, sondes sandbox, chargement du patch FASTLIFE et démarrage de `dsh web`. |
 | `Dockerfile.fastlife` | node:24, git, gh, bubblewrap ; build du moteur ; utilisateur non root (uid 10001). |
 | `render.yaml` | Blueprint Render (plan free). |
 | `.env.example` | Liste des variables, sans aucune valeur réelle. |
@@ -42,36 +42,44 @@ l'agent (`git`, `gh` présents dans l'image), skills.
 **Pas d'éditeur de fichiers intégré** dans l'interface Web du moteur : les fichiers
 sont modifiés par l'agent ou dans le terminal. FASTLIFE CODE ne simule pas d'éditeur.
 
-## Sous-agents et rôles FASTLIFE
+## Équipe de huit
 
-Le moteur DeepSeek Harness inclut déjà une vraie délégation multi-agents :
-le preset Web standard monte le service `dsh-subagent`, le backend local
-`spawn`, l'outil de délégation `subagent` et les contrôles de sous-agents.
-Le panneau natif **Sous-agents** affiche les enfants réellement créés, leur activité,
-leur durée et leur progression ; les conversations enfants peuvent être ouvertes
-et poursuivies quand leur mode le permet. Il ne faut pas confondre cette fonction
-native avec les six skills de rôle listés plus bas.
+Le runtime DSH dispose par défaut d'une capacité de huit sous-agents actifs par
+équipe (le lead n'est pas compté dans cette limite). FASTLIFE vise une équipe de
+**huit rôles au total : un lead et sept enfants**. Le skill
+`fastlife-orchestrator` demande au lead, pour les missions complexes, de créer
+sept enfants spécialisés : Architect, UI, Backend, Video, QA, Security et DevOps.
+Il vérifie d'abord les places disponibles et n'annonce un agent qu'après son
+acceptation réelle par le runtime.
 
-La capacité du runtime est de **8 sous-agents actifs par équipe par défaut**
-(`maxActiveSubagents`), et le preset standard limite la profondeur à 1 par défaut
-(`maxDepth`). Ces paramètres sont configurables dans **Plugins → Subagent**.
-Cette capacité est une limite maximale, pas une promesse que huit agents seront
-créés à chaque demande : le modèle doit réellement appeler l'outil de délégation.
-Le démarrage réel dépend aussi d'une clé DeepSeek valide, d'un modèle disponible,
-et de la configuration du preset actif. Les agents enfants héritent du modèle
-parent par défaut, sauf configuration de sélection distincte.
+Les enfants communiquent avec les outils natifs `send_message`, `list_agents`
+et `wait_agent`. Agent Teams est activé par défaut pour les nouvelles Sessions ;
+le tableau de tâches partagé apparaît dans le panneau natif. Les Sessions déjà
+existantes conservent leur choix de mode.
 
-FASTLIFE ajoute six **skills spécialisés** (ce ne sont pas six agents persistants) :
-Architect, Developer, Debugger, Tester, Security et DevOps. Ils guident l'agent
-principal lorsqu'ils sont pertinents ou demandés. Leur présence dans l'image est
-vérifiée en CI ; leur usage effectif dépend de la configuration du moteur après
-déploiement.
+Le panneau FASTLIFE habille les projections natives **Sous-agents** et **Mission** :
+les noms, états, durées et tâches viennent du runtime DSH. Les compteurs sont
+calculés à partir des Sessions et tâches réellement présentes. Aucune animation
+ne fabrique un agent ou un statut.
 
-Le cockpit FASTLIFE personnalisé avec huit cartes d'agents, flux inter-agents,
-journal d'événements et états détaillés propres à FASTLIFE **n'est pas encore
-développé**. Tant qu'il n'est pas branché aux événements réels du runtime, il ne
-doit pas afficher d'activité simulée. La base native permet toutefois de suivre
-les vrais sous-agents dans le panneau existant.
+Cette couche visuelle n'est pas encore le cockpit autonome complet : une timeline
+indépendante de tous les messages inter-agents et un bouton unique d'interruption
+de toute l'équipe restent à finaliser. Le preset Web désactive actuellement
+`interrupt_agent` ; le skill Orchestrator ne prétend pas pouvoir interrompre
+toute l'équipe si le runtime ne l'expose pas.
+
+## Vidéo IA réaliste
+
+Le skill `fastlife-video` encadre la future intégration : vidéo photoréaliste,
+avatars parlants, image-vers-vidéo, speech-to-video, voix et lip-sync. Il impose
+de distinguer les profils de workflows des modèles, poids, custom nodes et graphes
+réellement installés.
+
+**Le studio vidéo et son worker GPU ne sont pas encore intégrés dans cette branche.**
+Les profils préparés dans l'autre dépôt ne suffisent pas à générer une vidéo ici.
+Il faudra porter le bridge MCP, configurer un worker ComfyUI authentifié, installer
+les modèles/poids/workflows et vérifier un vrai rendu. Aucun GPU ou service payant
+ne sera créé sans autorisation explicite.
 
 ## GitHub
 
