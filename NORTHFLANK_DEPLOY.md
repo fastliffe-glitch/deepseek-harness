@@ -26,12 +26,23 @@ modifier de fichier. Tout le travail technique est déjà sur la branche
 | Stockage temporaire | Gratuit, effacé à chaque redémarrage | C'est ce qui est utilisé par défaut. |
 | HTTPS | Domaine gratuit `….code.run` avec certificat automatique | Rien à acheter. |
 
-**Règle à respecter dans l'écran « Resources » : choisissez toujours le plus petit
-plan proposé, et ne cochez jamais d'option marquée d'un prix supplémentaire sans
-l'avoir lue.** Le plan le plus petit du tableau officiel est `nf-compute-50`
-(0,5 vCPU, 1 Go de RAM, 12 $/mois), ce qui reste sous les 20 $/mois du Sandbox.
-Si l'écran affiche un plan encore plus petit (par exemple `nf-compute-20`), il
-peut ne pas suffire au moteur : restez sur `nf-compute-50`.
+**Règle à respecter dans l'écran « Resources » : ne cochez jamais d'option marquée
+d'un prix supplémentaire sans l'avoir lue.** Le plan le plus petit du tableau
+officiel est `nf-compute-50` (0,5 vCPU, 1 Go de RAM, 12 $/mois), ce qui reste sous
+les 20 $/mois du Sandbox : c'est le plan recommandé.
+
+Mesures réelles de l'image FASTLIFE CODE (CI GitHub Actions, moteur original,
+limites CPU/mémoire imposées par Docker) :
+
+| Plan simulé | Démarrage jusqu'au health check | Connexion | Mémoire utilisée |
+|---|---|---|---|
+| `nf-compute-50` (0,5 vCPU / 1 Go) | 21 s | OK (303) | 367 Mio / 1 Gio |
+| `nf-compute-20` (0,2 vCPU / 512 Mo) | 58 s | OK (303) | 391 Mio / 512 Mio |
+
+Si le Sandbox ne vous propose que `nf-compute-20`, FASTLIFE CODE démarre, mais la
+marge mémoire est faible (environ 120 Mio) : l'agent pourra manquer de mémoire sur
+des tâches lourdes. Ne prenez jamais un plan plus grand que `nf-compute-50` sans
+vérifier le prix affiché.
 
 Ce que je n'ai **pas** pu vérifier (à surveiller vous-même) :
 
@@ -193,15 +204,16 @@ Vous êtes connecté pour 30 jours sur cet iPhone.
 ## 11. Limites connues (honnêtes)
 
 - **Isolation des commandes** : le moteur isole les commandes de l'agent avec
-  bubblewrap ou Landlock. Sur les machines GitHub Actions, bubblewrap n'est **pas
-  utilisable** (vérifié). Sur Northflank (conteneurs gVisor), ce n'est **pas
-  vérifié** : la ligne `sandbox probe` des logs donne le résultat réel. Si
+  bubblewrap ou Landlock. Dans le conteneur testé sur GitHub Actions, bubblewrap
+  n'est **pas utilisable** mais Landlock est **complet** (`landlock full`,
+  vérifié). Sur Northflank (conteneurs gVisor), ce n'est **pas vérifié** : la ligne `sandbox probe` des logs donne le résultat réel. Si
   l'isolation est indisponible, le moteur **refuse** les commandes confinées
   (erreur `SANDBOX_UNAVAILABLE`) au lieu de les lancer sans protection. Le
   conteneur Northflank reste, lui, isolé des autres clients.
-- **Mémoire** : avec 1 Go, des builds lourds lancés par l'agent peuvent manquer de
-  mémoire. Le test « Resource fit » de la CI mesure le comportement réel de l'image
-  sous ces limites.
+- **Mémoire** : au repos après connexion, le conteneur utilise environ 370 à
+  580 Mio. Avec 1 Go, des builds lourds lancés par l'agent peuvent manquer de
+  mémoire (mesures en section 0).
+- **Taille de l'image** : 2,26 Go. Le premier build Northflank est long.
 - **Communication DeepSeek** : non testée en CI (aucune clé dans GitHub, c'est
   voulu). Premier test réel : votre premier message à l'agent.
 - **Sans volume**, conversations et fichiers non poussés sur GitHub sont perdus au
