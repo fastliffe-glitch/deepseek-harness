@@ -27,6 +27,12 @@ if ! mkdir -p "$DSH_HOME" "$FASTLIFE_WORKSPACES" 2>/dev/null || [ ! -w "$DSH_HOM
   mkdir -p "$DSH_HOME" "$FASTLIFE_WORKSPACES"
 fi
 export DSH_HOME FASTLIFE_WORKSPACES
+# Seed editable video workflow profiles on first boot; never overwrite user edits.
+mkdir -p "$FASTLIFE_WORKSPACES/video-workflows"
+if [ ! -f "$FASTLIFE_WORKSPACES/video-workflows/manifest.json" ]; then
+  cp /app/deploy/fastlife/video_mcp/video-workflows.example.json "$FASTLIFE_WORKSPACES/video-workflows/manifest.json"
+  echo "[fastlife] video workflow profile manifest seeded (ComfyUI graphs still need to be exported and mapped)"
+fi
 if [ -f "$DSH_HOME/.fastlife-first-boot" ]; then echo "[fastlife] storage: existing data found in $DSH_HOME (persisted)"; else date -u +%FT%TZ > "$DSH_HOME/.fastlife-first-boot"; echo "[fastlife] storage: fresh $DSH_HOME (first boot on this disk)"; fi
 
 # Sandbox probe (informational): DSH runs agent commands through bwrap, then
@@ -69,6 +75,6 @@ if [ "$public_host" = localhost ]; then
 fi
 echo "[fastlife] public URL: ${public%/}/  trusted hosts:$(printf ' %s' $hosts)"
 
-export FASTLIFE_DSH_CMD="cd /app && exec pnpm run --silent start:web --no-open --host 127.0.0.1 --port ${FASTLIFE_DSH_PORT:-3080} --public-url ${public%/}/${trusted}"
+export FASTLIFE_DSH_CMD="cd /app && exec pnpm run --silent start:web --patch /app/deploy/fastlife/fastlife.patch.yml --no-open --host 127.0.0.1 --port ${FASTLIFE_DSH_PORT:-3080} --public-url ${public%/}/${trusted}"
 cd "$FASTLIFE_WORKSPACES"
 exec node /app/deploy/fastlife/proxy.mjs

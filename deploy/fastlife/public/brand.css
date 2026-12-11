@@ -19,3 +19,31 @@ html, body { background-color: #0b0d12; }
 #fastlife-status .dot { width: 9px; height: 9px; border-radius: 50%; background: #ff7a90; flex: none; }
 #fastlife-status[data-state="starting"] .dot { background: #fbbf24; }
 #fastlife-status a { color: #7dd3fc; }
+
+/* Cockpit layer: visual treatment of the engine's real Subagents and Team projections. */
+[data-subagents-section] [role="tree"] {
+  display:flex; flex-direction:column; gap:7px; min-width:0;
+}
+[data-subagents-section] [role="tree"] > div {
+  min-width:0; padding:4px; overflow:hidden;
+  border:1px solid rgba(105,127,190,.24); border-radius:13px;
+  background:linear-gradient(145deg,rgba(30,39,65,.56),rgba(15,19,31,.82));
+  box-shadow:inset 0 1px rgba(255,255,255,.025),0 5px 16px rgba(0,0,0,.12);
+}
+[data-subagents-section] [role="tree"] > div > [role="treeitem"] {
+  min-height:44px; border-radius:9px;
+}
+[data-subagents-section] [role="tree"] > div > [role="treeitem"]:focus-visible {
+  outline:2px solid rgba(125,211,252,.75); outline-offset:1px;
+}
+[data-team-panel] [data-team-task] {
+  margin:0 0 7px; padding:4px; overflow:hidden;
+  border:1px solid rgba(105,127,190,.2); border-radius:12px;
+  background:linear-gradient(145deg,rgba(25,34,56,.48),rgba(15,19,31,.76));
+}
+[data-team-panel] [data-team-task] button { min-height:40px; border-radius:9px; }
+@media (prefers-reduced-motion:reduce) {
+  [data-subagents-section] [role="tree"] > div, [data-team-panel] [data-team-task] {
+    transition:none !important;
+  }
+}
