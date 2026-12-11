@@ -14,8 +14,8 @@ import http from 'node:http'
 const here = dirname(fileURLToPath(import.meta.url))
 const PORT = 10600 + Math.floor(Math.random() * 300)
 const DSH_PORT = PORT + 1000
-const PW = 'correct-horse-battery-staple'
-const TOKEN = 'launchTOKEN123'
+const PW = 'TEST_ONLY_PASSWORD_FOR_UNIT_TESTS_123456'
+const TOKEN = 'TEST_ONLY_LAUNCH_TOKEN_FOR_UNIT_TESTS'
 const B = `http://127.0.0.1:${PORT}`
 const HTTPS = { 'x-forwarded-proto': 'https' }
 let gw, logs = ''
@@ -33,7 +33,7 @@ before(async () => {
   const dir = mkdtempSync(join(tmpdir(), 'fl-'))
   writeFileSync(join(dir, 'fake.mjs'), fake)
   gw = spawn(process.execPath, [join(here, 'proxy.mjs')], {
-    env: { ...process.env, PORT: String(PORT), FASTLIFE_DSH_PORT: String(DSH_PORT), FASTLIFE_ACCESS_PASSWORD: PW, FASTLIFE_GATE_SECRET: 'test-secret', FASTLIFE_DSH_CMD: `node ${join(dir, 'fake.mjs')}` },
+    env: { ...process.env, PORT: String(PORT), FASTLIFE_DSH_PORT: String(DSH_PORT), FASTLIFE_ACCESS_PASSWORD: PW, FASTLIFE_GATE_SECRET: 'TEST_ONLY_GATE_SECRET_FOR_UNIT_TESTS', FASTLIFE_DSH_CMD: `node ${join(dir, 'fake.mjs')}` },
   })
   gw.stdout.on('data', d => logs += d); gw.stderr.on('data', d => logs += d)
   for (let i = 0; i < 50; i++) {
