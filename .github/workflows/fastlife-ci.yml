@@ -54,7 +54,7 @@ jobs:
         run: |
           set -o pipefail
           for p in deploy/fastlife docs/fastlife Dockerfile.fastlife render.yaml .env.example NORTHFLANK_DEPLOY.md .github/workflows/fastlife-ci.yml; do
-            docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.3 dir "/repo/$p" --no-banner --redact || exit 1
+            docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.3 dir "/repo/$p" --config /repo/.gitleaks.toml --no-banner --redact || exit 1
           done
           echo "::notice title=Secret scan::gitleaks found no secret in the FASTLIFE files"
 
