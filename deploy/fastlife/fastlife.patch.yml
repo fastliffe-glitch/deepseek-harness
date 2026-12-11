@@ -15,9 +15,9 @@
         command: /opt/fastlife-video/.venv/bin/python
         args:
           - /app/deploy/fastlife/video_mcp/server.py
-        cwd: !!js process.env.FASTLIFE_WORKSPACES
+        cwd: !!js "process.env.FASTLIFE_WORKSPACES || '/data/workspaces'"
         env:
-          ARTEX_WORKSPACE: !!js process.env.FASTLIFE_WORKSPACES
+          ARTEX_WORKSPACE: !!js "process.env.FASTLIFE_WORKSPACES || '/data/workspaces'"
           ARTEX_VIDEO_WORKER_URL: !!js "process.env.ARTEX_VIDEO_WORKER_URL || ''"
           ARTEX_VIDEO_WORKER_TOKEN: !!js "process.env.ARTEX_VIDEO_WORKER_TOKEN || ''"
         toolLoading: on-demand
