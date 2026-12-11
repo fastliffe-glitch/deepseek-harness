@@ -3,11 +3,12 @@ title = "FASTLIFE CODE Gitleaks configuration"
 [extend]
 useDefault = true
 
-# Only these exact, non-production fixtures in the gateway test file are ignored.
-# The AND condition requires both the specific file and one exact fixture value.
-[[allowlists]]
+# Gitleaks v8.24.3 global allowlist syntax.
+# Match only exact test marker strings, and only in the gateway test file.
+[allowlist]
 description = "Exact FASTLIFE gateway test fixtures only"
 condition = "AND"
+regexTarget = "line"
 paths = ['''(^|/)proxy\.test\.mjs$''']
 regexes = [
   '''TEST_ONLY_PASSWORD_FOR_UNIT_TESTS_123456''',
