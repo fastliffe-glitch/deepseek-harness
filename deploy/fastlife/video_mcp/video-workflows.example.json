@@ -1,0 +1,113 @@
+{
+  "ltx_draft": {
+    "component": "LTX-Video / LTX-2",
+    "description": "Fast draft generation for prompt iteration.",
+    "workflow_file": "video-workflows/ltx-api.json",
+    "nodes": {
+      "prompt": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "negative_prompt": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "seed": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "width": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "height": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "frames": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "fps": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "filename_prefix": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" }
+    }
+  },
+  "fastvideo_draft": {
+    "component": "FastVideo",
+    "description": "Optimized inference for a model supported by the installed FastVideo nodes.",
+    "workflow_file": "video-workflows/fastvideo-api.json",
+    "nodes": {
+      "prompt": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "negative_prompt": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "seed": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "width": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "height": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "frames": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "fps": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "filename_prefix": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" }
+    }
+  },
+  "wan_story": {
+    "component": "Wan2.2",
+    "description": "Higher-quality prompt-to-video workflow.",
+    "workflow_file": "video-workflows/wan-api.json",
+    "nodes": {
+      "prompt": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "negative_prompt": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "seed": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "width": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "height": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "frames": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "fps": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "filename_prefix": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" }
+    }
+  },
+  "wan_s2v": {
+    "component": "Wan2.2 S2V",
+    "description": "Speech-to-video from a portrait plus speech text or audio; requires the matching model workflow.",
+    "workflow_file": "video-workflows/wan-s2v-api.json",
+    "required_inputs": ["source_image"],
+    "any_of_inputs": [["speech_text", "source_audio"]],
+    "nodes": {
+      "prompt": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "speech_text": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "source_image": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "source_audio": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "seed": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "width": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "height": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "frames": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "fps": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "filename_prefix": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" }
+    }
+  },
+  "musetalk_lipsync": {
+    "component": "MuseTalk",
+    "description": "Portrait lip-sync using an input portrait and audio file.",
+    "workflow_file": "video-workflows/musetalk-api.json",
+    "required_inputs": ["source_image", "source_audio"],
+    "nodes": {
+      "source_image": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "source_audio": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "frames": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "fps": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "filename_prefix": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" }
+    }
+  },
+  "avatar_speak": {
+    "component": "ai-avatar-system",
+    "description": "Avatar pipeline from a portrait and either text or recorded speech; TTS must be included in the exported workflow for text input.",
+    "workflow_file": "video-workflows/avatar-speak-api.json",
+    "required_inputs": ["source_image"],
+    "any_of_inputs": [["speech_text", "source_audio"]],
+    "nodes": {
+      "prompt": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "speech_text": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "source_image": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "source_audio": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "seed": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "width": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "height": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "frames": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "fps": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "filename_prefix": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" }
+    }
+  },
+  "diffsynth_video": {
+    "component": "DiffSynth-Studio",
+    "description": "Optional style or fine-tuning workflow using models installed on the worker.",
+    "workflow_file": "video-workflows/diffsynth-api.json",
+    "nodes": {
+      "prompt": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "negative_prompt": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "seed": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "width": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "height": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "frames": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "fps": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" },
+      "filename_prefix": { "id": "REPLACE_WITH_NODE_ID", "input": "REPLACE_WITH_INPUT_NAME" }
+    }
+  }
+}

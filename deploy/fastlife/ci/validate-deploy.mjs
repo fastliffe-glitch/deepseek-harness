@@ -14,7 +14,19 @@ const ko = m => { fails++; console.log(`::error title=Deploy config::${m}`) }
 const check = (cond, m) => (cond ? ok(m) : ko(m))
 
 // 1. files the Northflank settings point to
-for (const f of ['Dockerfile.fastlife', 'deploy/fastlife/start.sh', 'deploy/fastlife/proxy.mjs', 'NORTHFLANK_DEPLOY.md', '.env.example', 'render.yaml'])
+for (const f of [
+  'Dockerfile.fastlife', 'deploy/fastlife/start.sh', 'deploy/fastlife/proxy.mjs',
+  'deploy/fastlife/fastlife.patch.yml', 'NORTHFLANK_DEPLOY.md', '.env.example', 'render.yaml',
+  'deploy/fastlife/skills/fastlife-orchestrator/SKILL.md',
+  'deploy/fastlife/skills/fastlife-ui/SKILL.md',
+  'deploy/fastlife/skills/fastlife-video/SKILL.md',
+  'deploy/fastlife/video_mcp/server.py',
+  'deploy/fastlife/video_mcp/video_tools.py',
+  'deploy/fastlife/video_mcp/video-workflows.example.json',
+  'deploy/fastlife/video_mcp/requirements.txt',
+  'deploy/fastlife/video_mcp/tests/test_video_tools.py',
+  'deploy/fastlife/video_mcp/README.md',
+])
   check(existsSync(join(root, f)), `file exists: ${f}`)
 
 const docker = read('Dockerfile.fastlife')
@@ -23,7 +35,7 @@ check(port === '10000', `Dockerfile EXPOSE is 10000 (found ${port})`)
 check(/^ENV .*PORT=10000/m.test(docker), 'Dockerfile sets PORT=10000 (Northflank does not inject PORT)')
 check(/^USER fastlife/m.test(docker), 'image runs as the unprivileged user')
 check(/CMD \["sh", "\/app\/deploy\/fastlife\/start.sh"\]/.test(docker), 'image starts deploy/fastlife/start.sh')
-check(!/^\s*(ENV|ARG)\s+.*(DEEPSEEK_API_KEY|FASTLIFE_ACCESS_PASSWORD|GH_TOKEN)\s*=/m.test(docker), 'no secret baked into the image (ENV/ARG)')
+check(!/^\s*(ENV|ARG)\s+.*(DEEPSEEK_API_KEY|FASTLIFE_ACCESS_PASSWORD|GH_TOKEN|ARTEX_VIDEO_WORKER_TOKEN)\s*=/m.test(docker), 'no secret baked into the image (ENV/ARG)')
 
 const proxy = read('deploy/fastlife/proxy.mjs')
 check(proxy.includes("'/__fastlife/health'"), 'gateway serves /__fastlife/health (readiness)')
@@ -32,6 +44,14 @@ check(/server\.listen\(PORT, '0\.0\.0\.0'/.test(proxy), 'gateway binds 0.0.0.0:$
 const start = read('deploy/fastlife/start.sh')
 check(start.includes('NF_HOSTS'), 'start.sh reads the Northflank domains (NF_HOSTS)')
 check(start.includes('--trusted-host'), 'start.sh passes the public domain to DSH --trusted-host')
+check(start.includes('--patch /app/deploy/fastlife/fastlife.patch.yml'), 'start.sh applies the FASTLIFE Agent Team defaults')
+check(start.includes('video-workflows.example.json'), 'start.sh seeds the editable video workflow manifest')
+check(docker.includes('python3-venv') && docker.includes('video_mcp/requirements.txt'), 'Dockerfile installs the isolated video MCP runtime')
+check(teamPatch.includes('mcp-server-fastlife-video'), 'profile registers the optional FASTLIFE video MCP server')
+check(teamPatch.includes('ARTEX_VIDEO_WORKER_URL') && teamPatch.includes('ARTEX_VIDEO_WORKER_TOKEN'), 'video MCP reads worker secrets from runtime environment')
+const teamPatch = read('deploy/fastlife/fastlife.patch.yml')
+check(teamPatch.includes('defaultEnabled: true'), 'new root Sessions enable Agent Teams by default')
+check(teamPatch.includes('maxTasks: 256'), 'Agent Team task board has a bounded 256-task limit')
 
 // 2. the guide matches the repository
 const guide = read('NORTHFLANK_DEPLOY.md')
@@ -45,7 +65,7 @@ for (const [label, value] of [
 // 3. .env.example has names only
 const envEx = read('.env.example')
 for (const line of envEx.split('\n')) {
-  const m = line.match(/^(FASTLIFE_ACCESS_PASSWORD|DEEPSEEK_API_KEY|GH_TOKEN|FASTLIFE_GATE_SECRET)=(.*)$/)
+  const m = line.match(/^(FASTLIFE_ACCESS_PASSWORD|DEEPSEEK_API_KEY|GH_TOKEN|FASTLIFE_GATE_SECRET|ARTEX_VIDEO_WORKER_URL|ARTEX_VIDEO_WORKER_TOKEN)=(.*)$/)
   if (m) check(m[2].trim() === '', `.env.example leaves ${m[1]} empty`)
 }
 

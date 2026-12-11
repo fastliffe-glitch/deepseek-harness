@@ -1,0 +1,25 @@
+# FASTLIFE CODE runtime defaults.
+# Applied after the shipped Web profile; existing Sessions keep their saved mode.
+- id: agent-team
+  config:
+    maxTasks: 256
+    defaultEnabled: true
+
+- insert:
+    - id: mcp-server-fastlife-video
+      name: '@deepseek-ai/dsh-mcp-manager/server'
+      disabled: !!js "!(process.env.ARTEX_VIDEO_WORKER_URL && process.env.ARTEX_VIDEO_WORKER_TOKEN)"
+      config:
+        serverName: fastlife-video
+        transport: stdio
+        command: /opt/fastlife-video/.venv/bin/python
+        args:
+          - /app/deploy/fastlife/video_mcp/server.py
+        cwd: !!js "process.env.FASTLIFE_WORKSPACES || '/data/workspaces'"
+        env:
+          ARTEX_WORKSPACE: !!js "process.env.FASTLIFE_WORKSPACES || '/data/workspaces'"
+          ARTEX_VIDEO_WORKER_URL: !!js "process.env.ARTEX_VIDEO_WORKER_URL || ''"
+          ARTEX_VIDEO_WORKER_TOKEN: !!js "process.env.ARTEX_VIDEO_WORKER_TOKEN || ''"
+        toolLoading: on-demand
+        startupTimeoutMs: 30000
+        toolCallTimeoutMs: 120000
