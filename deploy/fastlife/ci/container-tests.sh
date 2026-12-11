@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Live tests against the real FASTLIFE CODE container (gateway + original DSH).
-# Requests imitate Render's edge: public Host header + X-Forwarded-Proto: https.
+# Requests imitate a TLS edge (Northflank/Render): public Host header,
+# X-Forwarded-Proto: https, X-Forwarded-For appended by the edge.
 set -u
 B=http://127.0.0.1:10000
-H="${HOSTNAME_PUBLIC:-fastlife-code.onrender.com}"
+H="${HOSTNAME_PUBLIC:-p01--fastlife-code--ci0000000000.code.run}"
 FAILS=0
 PASSED=0
 PASSLIST=""
@@ -29,6 +30,10 @@ login() { # sets G (gate cookie) and LOC
 
 # 1. start
 wait_healthy && ok "container starts and health check is 200" || { ko "container never became healthy"; docker logs fl 2>&1 | tail -80; exit 1; }
+
+chk "liveness probe /__fastlife/live" "$(curl -s -o /dev/null -w '%{http_code}' $B/__fastlife/live)" 200
+docker logs fl 2>&1 | grep -qF "public URL: https://$H/" && ok "public URL derived from NF_HOSTS (https://$H/)" || ko "public URL not derived from NF_HOSTS"
+docker logs fl 2>&1 | grep -qF "derived from the access password" && ok "no FASTLIFE_GATE_SECRET needed (key derived from password)" || ko "gate secret derivation not reported"
 
 # 2. access without password
 chk "no password: page redirects to login" "$(code $B/)" 302
@@ -63,8 +68,8 @@ chk "engine WebSocket (agent/terminal channel) opens with the DSH session" "$WS"
 
 # 5. security
 chk "untrusted Host is refused by DSH even with valid cookies" "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example' -H "Cookie: $CK" -H 'Accept: text/html' $B/ | sed 's/^40[13]$/refused/')" refused
-for i in $(seq 1 10); do c -o /dev/null -H 'CF-Connecting-IP: 203.0.113.9' -d "password=bad$i-xxxxxxxx" $B/__fastlife/login; done
-chk "brute force: 11th attempt rate limited" "$(code -H 'CF-Connecting-IP: 203.0.113.9' -d "password=$PW" $B/__fastlife/login)" 429
+for i in $(seq 1 10); do c -o /dev/null -H "X-Forwarded-For: 198.51.100.$i, 203.0.113.9" -d "password=bad$i-xxxxxxxx" $B/__fastlife/login; done
+chk "brute force: 11th attempt rate limited despite forged X-Forwarded-For" "$(code -H 'X-Forwarded-For: forged, 203.0.113.9' -d "password=$PW" $B/__fastlife/login)" 429
 chk "oversized login body rejected" "$(code -d "password=$(head -c 9000 /dev/zero | tr '\0' x)" $B/__fastlife/login)" 413
 chk "container runs as non-root uid" "$(docker exec fl id -u)" 10001
 if docker logs fl 2>&1 | grep -E 'token=[A-Za-z0-9_-]{8,}' | grep -vq redacted; then ko "launch token leaked in logs"; else ok "launch token absent from logs"; fi
@@ -80,7 +85,10 @@ DS=$(docker exec fl curl -s -o /dev/null -w '%{http_code}' --max-time 15 -X POST
 chk "DeepSeek API reachable from the container (401 without key)" "$DS" 401
 NOTRUN="Real DeepSeek conversation not tested: no DEEPSEEK_API_KEY in CI (secret stays with the owner)"
 
-# 7. restart / persistence (same container filesystem, same FASTLIFE_GATE_SECRET)
+MEM="$(docker stats --no-stream --format '{{.MemUsage}}' fl)"
+echo "INFO: memory after sign-in: $MEM"
+
+# 7. restart / persistence (same container filesystem, key derived from the same password)
 docker restart fl >/dev/null
 if wait_healthy; then ok "container healthy again after restart"; else ko "not healthy after restart"; fi
 chk "gate sign-in survives restart" "$(code -H "Cookie: $G" $B/__fastlife/session)" 200
@@ -88,9 +96,11 @@ R=$(code -H "Cookie: $CK" -H 'Accept: text/html' $B/)
 if [ "$R" = 200 ]; then ok "DSH session survives restart (200)"
 elif [ "$R" = 303 ]; then ok "DSH session re-established automatically after restart (303 to launch-token entry)"
 else ko "after restart, signed-in user gets $R"; fi
+docker logs fl 2>&1 | grep -q 'storage: existing data found' && ok "DSH_HOME data kept across a container restart (same disk)" || ko "DSH_HOME data not found after restart"
 chk "after restart, gate-only browser goes to DSH entry, not to the login page" "$(code -H "Cookie: $G" -H 'Accept: text/html' $B/)" 303
 
 echo "::notice title=Container tests::passed=$PASSED failures=$FAILS${PASSLIST}"
-echo "::notice title=INFO sandbox::${SANDBOX_LINE:-no sandbox probe line}"
+echo "::notice title=INFO sandbox::$(docker logs fl 2>&1 | grep 'sandbox probe' | tr '\n' ' ')"
+echo "::notice title=INFO memory::container memory after sign-in (no limit): ${MEM:-unknown}"
 echo "::notice title=NOT RUN::$NOTRUN"
 exit $FAILS

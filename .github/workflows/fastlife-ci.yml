@@ -34,7 +34,29 @@ jobs:
           node --test --test-reporter=spec deploy/fastlife/proxy.test.mjs | tee gw.txt
           echo "::notice title=Gateway tests::$(grep -E '^. (tests|pass|fail) ' gw.txt | tr '\n' ' ')"
       - name: Shell syntax
-        run: sh -n deploy/fastlife/start.sh
+        run: |
+          sh -n deploy/fastlife/start.sh
+          bash -n deploy/fastlife/ci/container-tests.sh
+          bash -n deploy/fastlife/ci/resource-fit.sh
+
+  deploy-config:
+    name: Deploy config (Northflank) + secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate Northflank settings against the repository
+        run: node deploy/fastlife/ci/validate-deploy.mjs
+      - name: Secret scan of the FASTLIFE files (gitleaks, no upload)
+        run: |
+          set -o pipefail
+          for p in deploy/fastlife docs/fastlife Dockerfile.fastlife render.yaml .env.example NORTHFLANK_DEPLOY.md .github/workflows/fastlife-ci.yml; do
+            docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.3 dir "/repo/$p" --no-banner --redact || exit 1
+          done
+          echo "::notice title=Secret scan::gitleaks found no secret in the FASTLIFE files"
 
   build:
     name: Install + full build + typecheck (original engine)
@@ -93,21 +115,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      HOSTNAME_PUBLIC: fastlife-code.onrender.com
+      HOSTNAME_PUBLIC: p01--fastlife-code--ci0000000000.code.run
     steps:
       - uses: actions/checkout@v4
       - name: Build image
         run: docker build -f Dockerfile.fastlife -t fastlife-code .
-      - name: Start container (Render-like environment)
+      - name: Image size
+        run: echo "::notice title=Docker image::$(docker image inspect fastlife-code --format '{{.Size}}' | awk '{printf "%.0f MB", $1/1e6}')"
+      - name: Start container (Northflank-like environment)
+        # Same inputs Northflank gives: NF_HOSTS, the password, no PORT, no gate secret.
         run: |
           echo "PW=ci-$(openssl rand -hex 12)" >> "$GITHUB_ENV"
           export PW=$(grep ^PW= "$GITHUB_ENV" | tail -1 | cut -d= -f2)
           docker run -d --name fl -p 10000:10000 \
-            -e FASTLIFE_ACCESS_PASSWORD="$PW" -e FASTLIFE_GATE_SECRET="$(openssl rand -hex 32)" \
-            -e RENDER_EXTERNAL_HOSTNAME=$HOSTNAME_PUBLIC -e RENDER_EXTERNAL_URL=https://$HOSTNAME_PUBLIC \
+            -e FASTLIFE_ACCESS_PASSWORD="$PW" -e NF_HOSTS=$HOSTNAME_PUBLIC \
             fastlife-code
       - name: Live tests
         run: bash deploy/fastlife/ci/container-tests.sh
       - name: Container logs (token redacted)
         if: always()
         run: docker logs fl 2>&1 | sed -E 's/token=[^& ]+/token=<redacted>/g' | tail -200
+      - name: Resource fit under small Northflank compute plans (informational)
+        if: always()
+        run: |
+          docker rm -f fl >/dev/null 2>&1 || true
+          bash deploy/fastlife/ci/resource-fit.sh nf-compute-20 0.2 512m 10020
+          bash deploy/fastlife/ci/resource-fit.sh nf-compute-50 0.5 1g 10050
