@@ -38,6 +38,12 @@ jobs:
           sh -n deploy/fastlife/start.sh
           bash -n deploy/fastlife/ci/container-tests.sh
           bash -n deploy/fastlife/ci/resource-fit.sh
+      - name: Video MCP unit tests
+        run: |
+          python3 -m venv .venv-video-test
+          .venv-video-test/bin/pip install --disable-pip-version-check requests
+          .venv-video-test/bin/python -m unittest discover -s deploy/fastlife/video_mcp/tests -v
+          .venv-video-test/bin/python -m py_compile deploy/fastlife/video_mcp/server.py deploy/fastlife/video_mcp/video_tools.py
 
   deploy-config:
     name: Deploy config (Northflank) + secret scan
@@ -88,6 +94,8 @@ jobs:
           node --import tsx/esm apps/cli/src/bin.ts web --patch deploy/fastlife/fastlife.patch.yml --dump-config > fastlife-profile.yml
           grep -q 'defaultEnabled: true' fastlife-profile.yml
           grep -q 'maxTasks: 256' fastlife-profile.yml
+          grep -q 'serverName: fastlife-video' fastlife-profile.yml
+          grep -q 'disabled: true' fastlife-profile.yml
       - name: Build
         run: pnpm run build
       - name: Typecheck

@@ -14,7 +14,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 # build tools for native deps (node-pty, koffi), musl-tools for the engine's static
 # Landlock launcher (landlock-run), the second rung of DSH's Linux sandbox chain.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl git bubblewrap musl-tools python3 make g++ procps \
+      ca-certificates curl git bubblewrap musl-tools python3 python3-venv make g++ procps \
   && mkdir -p -m 755 /etc/apt/keyrings \
   && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /etc/apt/keyrings/githubcli-archive-keyring.gpg \
   && chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
@@ -31,6 +31,11 @@ RUN corepack enable \
   && pnpm --dir native/system run build:native \
   && ls -l native/system/packages/linux-*/bin/landlock-run
 # ^ same commands as upstream .github/workflows/sandbox.yml "Build Landlock launcher".
+# Optional ComfyUI video bridge (MCP only). Models and GPU remain external.
+RUN python3 -m venv /opt/fastlife-video/.venv \
+  && /opt/fastlife-video/.venv/bin/pip install --no-cache-dir -r /app/deploy/fastlife/video_mcp/requirements.txt \
+  && /opt/fastlife-video/.venv/bin/python -m py_compile /app/deploy/fastlife/video_mcp/server.py /app/deploy/fastlife/video_mcp/video_tools.py \
+  && /opt/fastlife-video/.venv/bin/python -c "from mcp.server.fastmcp import FastMCP"
 
 # Run unprivileged.
 # FASTLIFE CODE role skills (architect, developer, debugger, tester, security,

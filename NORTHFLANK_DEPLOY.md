@@ -110,12 +110,14 @@ variables**), ou plus tard via l'onglet **Environment** du service. Touchez
 | `FASTLIFE_ACCESS_PASSWORD` | le mot de passe que vous choisissez, **12 caractères minimum** | Oui |
 | `DEEPSEEK_API_KEY` | votre clé DeepSeek (https://platform.deepseek.com → API keys) | Oui, pour l'agent IA |
 | `GH_TOKEN` | jeton GitHub *fine-grained*, limité aux dépôts voulus, droit *Contents: Read and write* | Non (seulement pour que l'agent fasse `git push`) |
+| `ARTEX_VIDEO_WORKER_URL` | URL HTTPS du worker ComfyUI protégé par jeton | Non (active les outils vidéo) |
+| `ARTEX_VIDEO_WORKER_TOKEN` | jeton Bearer aléatoire de 32 caractères minimum | Non (requis avec l'URL vidéo) |
 
 Ne saisissez **rien d'autre** : le port, l'adresse publique (`NF_HOSTS`, fournie
 par Northflank) et la clé de signature des cookies sont gérés automatiquement.
 
 Ces valeurs restent chez Northflank. Elles ne sont jamais dans GitHub, jamais
-dans les logs. Le `GH_TOKEN` est retiré de l'environnement au démarrage, après
+Les deux variables vidéo sont facultatives : sans elles, le serveur MCP vidéo reste désactivé. Le worker GPU, les modèles et les workflows doivent être hébergés/configurés séparément.\n\ndans les logs. Le `GH_TOKEN` est retiré de l'environnement au démarrage, après
 avoir connecté l'outil `gh`.
 
 ## 6. Stockage persistant : décision

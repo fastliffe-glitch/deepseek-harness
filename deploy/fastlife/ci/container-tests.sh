@@ -83,6 +83,10 @@ chk "9 FASTLIFE skills installed for DSH" "$SK" 9
 for s in fastlife-orchestrator fastlife-ui fastlife-video; do
   if docker exec fl test -f "/home/fastlife/.agents/skills/$s/SKILL.md"; then ok "$s skill installed"; else ko "$s skill missing"; fi
 done
+VIDEO_MANIFEST=$(docker exec fl sh -c 'test -s /data/workspaces/video-workflows/manifest.json && echo yes || echo no')
+chk "video workflow manifest seeded" "$VIDEO_MANIFEST" yes
+VIDEO_MCP=$(docker exec fl sh -c '/opt/fastlife-video/.venv/bin/python -c "from mcp.server.fastmcp import FastMCP" >/dev/null 2>&1 && echo yes || echo no')
+chk "video MCP runtime importable" "$VIDEO_MCP" yes
 for t in git gh bwrap; do if docker exec fl sh -c "command -v $t" >/dev/null; then ok "$t present in image"; else ko "$t missing"; fi; done
 SANDBOX_LINE="$(docker logs fl 2>&1 | grep 'sandbox probe' | head -1)"
 echo "INFO: $SANDBOX_LINE"

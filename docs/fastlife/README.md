@@ -28,7 +28,7 @@ seul point d'entrée public (voir `docs/user/guide/public-deployments.md` du mot
 | `deploy/fastlife/proxy.mjs` | Passerelle sans dépendance : mot de passe, cookie signé HMAC 30 j, limitation des échecs (10 / 15 min par IP, 200 global), 413 au-delà de 4 Ko, CSP/HSTS/nosniff/DENY, WebSocket, Host préservé, jeton de lancement DSH jamais journalisé, reconnexion automatique après redémarrage du moteur (avec anti-boucle). |
 | `deploy/fastlife/public/` | Identité FASTLIFE, thème sombre, adaptation tactile iPhone et habillage des panneaux natifs Sous-agents / Mission à partir de données réelles. |
 | `deploy/fastlife/skills/` | 9 skills natifs DSH : Architect, Developer, Debugger, Tester, Security, DevOps, Orchestrator, UI et Video. |
-| `deploy/fastlife/fastlife.patch.yml` | Active Agent Teams pour les nouvelles Sessions ; les Sessions existantes gardent leur réglage enregistré. |\n| `deploy/fastlife/start.sh` | Connexion GitHub facultative, sondes sandbox, chargement du patch FASTLIFE et démarrage de `dsh web`. |
+| `deploy/fastlife/fastlife.patch.yml` | Active Agent Teams pour les nouvelles Sessions et enregistre le serveur vidéo MCP facultatif. |\n| `deploy/fastlife/video_mcp/` | Outils ComfyUI authentifiés (vidéo, avatars, lip-sync, séries) ; serveur désactivé tant que le worker n'est pas configuré. |\n| `deploy/fastlife/start.sh` | Connexion GitHub facultative, sondes sandbox, chargement du patch FASTLIFE et démarrage de `dsh web`. |
 | `Dockerfile.fastlife` | node:24, git, gh, bubblewrap ; build du moteur ; utilisateur non root (uid 10001). |
 | `render.yaml` | Blueprint Render (plan free). |
 | `.env.example` | Liste des variables, sans aucune valeur réelle. |
@@ -70,16 +70,28 @@ toute l'équipe si le runtime ne l'expose pas.
 
 ## Vidéo IA réaliste
 
-Le skill `fastlife-video` encadre la future intégration : vidéo photoréaliste,
-avatars parlants, image-vers-vidéo, speech-to-video, voix et lip-sync. Il impose
-de distinguer les profils de workflows des modèles, poids, custom nodes et graphes
-réellement installés.
+Le bridge MCP vidéo est intégré de façon **facultative**. Quand
+`ARTEX_VIDEO_WORKER_URL` et `ARTEX_VIDEO_WORKER_TOKEN` sont tous les deux
+présents dans les secrets de l'hébergeur, le profil Web active le serveur
+`fastlife-video`. Sans ces deux variables, le serveur reste désactivé.
 
-**Le studio vidéo et son worker GPU ne sont pas encore intégrés dans cette branche.**
-Les profils préparés dans l'autre dépôt ne suffisent pas à générer une vidéo ici.
-Il faudra porter le bridge MCP, configurer un worker ComfyUI authentifié, installer
-les modèles/poids/workflows et vérifier un vrai rendu. Aucun GPU ou service payant
-ne sera créé sans autorisation explicite.
+Les outils exposés sont `video_worker_status`, `video_workflows_list`,
+`video_generate`, `video_avatar_speak`, `video_job_status`,
+`video_create_series` et `video_series_list`. Ils couvrent les profils LTX,
+FastVideo, Wan2.2/S2V, MuseTalk, avatar parlant et DiffSynth-Studio.
+
+Au premier démarrage, FASTLIFE copie le manifeste d'exemple dans
+`video-workflows/manifest.json`. Les IDs de nœuds sont des placeholders :
+il faut exporter les graphes API réels depuis ComfyUI, les placer dans l'espace
+de travail et mapper les vrais IDs/inputs. Le skill Video vérifie la présence
+des graphes et le statut du worker avant de lancer un job.
+
+**Le studio vidéo plein écran avec galerie/éditeur dédié n'est pas encore terminé.**
+Pour l'instant, l'agent peut appeler les outils vidéo depuis la conversation.
+Le worker GPU, les modèles/poids, custom nodes et workflows restent externes ;
+le TTS doit être inclus dans le workflow avatar. Aucun GPU ou service payant
+ne sera créé sans autorisation explicite. Sans worker et vrai rendu vérifié,
+la génération n'est pas considérée opérationnelle.
 
 ## GitHub
 
