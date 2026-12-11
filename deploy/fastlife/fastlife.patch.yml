@@ -1,0 +1,6 @@
+# FASTLIFE CODE runtime defaults.
+# Applied after the shipped Web profile; existing Sessions keep their saved mode.
+- id: agent-team
+  config:
+    maxTasks: 256
+    defaultEnabled: true

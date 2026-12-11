@@ -69,6 +69,6 @@ if [ "$public_host" = localhost ]; then
 fi
 echo "[fastlife] public URL: ${public%/}/  trusted hosts:$(printf ' %s' $hosts)"
 
-export FASTLIFE_DSH_CMD="cd /app && exec pnpm run --silent start:web --no-open --host 127.0.0.1 --port ${FASTLIFE_DSH_PORT:-3080} --public-url ${public%/}/${trusted}"
+export FASTLIFE_DSH_CMD="cd /app && exec pnpm run --silent start:web --patch /app/deploy/fastlife/fastlife.patch.yml --no-open --host 127.0.0.1 --port ${FASTLIFE_DSH_PORT:-3080} --public-url ${public%/}/${trusted}"
 cd "$FASTLIFE_WORKSPACES"
 exec node /app/deploy/fastlife/proxy.mjs

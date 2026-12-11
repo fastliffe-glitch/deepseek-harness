@@ -14,7 +14,13 @@ const ko = m => { fails++; console.log(`::error title=Deploy config::${m}`) }
 const check = (cond, m) => (cond ? ok(m) : ko(m))
 
 // 1. files the Northflank settings point to
-for (const f of ['Dockerfile.fastlife', 'deploy/fastlife/start.sh', 'deploy/fastlife/proxy.mjs', 'NORTHFLANK_DEPLOY.md', '.env.example', 'render.yaml'])
+for (const f of [
+  'Dockerfile.fastlife', 'deploy/fastlife/start.sh', 'deploy/fastlife/proxy.mjs',
+  'deploy/fastlife/fastlife.patch.yml', 'NORTHFLANK_DEPLOY.md', '.env.example', 'render.yaml',
+  'deploy/fastlife/skills/fastlife-orchestrator/SKILL.md',
+  'deploy/fastlife/skills/fastlife-ui/SKILL.md',
+  'deploy/fastlife/skills/fastlife-video/SKILL.md',
+])
   check(existsSync(join(root, f)), `file exists: ${f}`)
 
 const docker = read('Dockerfile.fastlife')
@@ -32,6 +38,10 @@ check(/server\.listen\(PORT, '0\.0\.0\.0'/.test(proxy), 'gateway binds 0.0.0.0:$
 const start = read('deploy/fastlife/start.sh')
 check(start.includes('NF_HOSTS'), 'start.sh reads the Northflank domains (NF_HOSTS)')
 check(start.includes('--trusted-host'), 'start.sh passes the public domain to DSH --trusted-host')
+check(start.includes('--patch /app/deploy/fastlife/fastlife.patch.yml'), 'start.sh applies the FASTLIFE Agent Team defaults')
+const teamPatch = read('deploy/fastlife/fastlife.patch.yml')
+check(teamPatch.includes('defaultEnabled: true'), 'new root Sessions enable Agent Teams by default')
+check(teamPatch.includes('maxTasks: 256'), 'Agent Team task board has a bounded 256-task limit')
 
 // 2. the guide matches the repository
 const guide = read('NORTHFLANK_DEPLOY.md')
