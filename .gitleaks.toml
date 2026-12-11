@@ -1,0 +1,16 @@
+title = "FASTLIFE CODE Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+# Only these exact, non-production fixtures in the gateway test file are ignored.
+# The AND condition requires both the specific file and one exact fixture value.
+[[allowlists]]
+description = "Exact FASTLIFE gateway test fixtures only"
+condition = "AND"
+paths = ['''(^|/)proxy\.test\.mjs$''']
+regexes = [
+  '''TEST_ONLY_PASSWORD_FOR_UNIT_TESTS_123456''',
+  '''TEST_ONLY_LAUNCH_TOKEN_FOR_UNIT_TESTS''',
+  '''TEST_ONLY_GATE_SECRET_FOR_UNIT_TESTS''',
+]
