@@ -399,11 +399,15 @@ describe.skipIf(!hasPwsh)('terminal-bash pwsh real shell', () => {
     // Char codes keep the submitted line ASCII-only, so the assertion is a
     // pure output-decode check.
     const sent = ctx.terminals.startSend(agent, created.sessionId, {
-      text: "[Console]::Write([char]0x4E2D + [char]0x6587 + ' encoding-ok')",
+      text: "[Console]::WriteLine([char]0x4E2D + [char]0x6587 + ' encoding-ok')",
       submit: true,
     })
-    const result = await sent.done
-    expect(result.viewport).toContain('中文 encoding-ok')
+    await sent.done
+    // The PTY may settle on input-read evidence before the output bytes have
+    // reached scrollback. Poll the retained terminal output instead of the
+    // send-time viewport snapshot, as the persistent-shell tests above do.
+    const read = () => ctx.terminals.read(agent, created.sessionId, { offset: 0, count: 100 }).text
+    await expect.poll(read, { timeout: 8_000 }).toContain('中文 encoding-ok')
     await ctx.terminals.kill(agent, created.sessionId)
   }, 30_000)
 })
