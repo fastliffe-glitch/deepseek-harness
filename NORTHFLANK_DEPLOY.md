@@ -117,8 +117,12 @@ Ne saisissez **rien d'autre** : le port, l'adresse publique (`NF_HOSTS`, fournie
 par Northflank) et la clé de signature des cookies sont gérés automatiquement.
 
 Ces valeurs restent chez Northflank. Elles ne sont jamais dans GitHub, jamais
-Les deux variables vidéo sont facultatives : sans elles, le serveur MCP vidéo reste désactivé. Le worker GPU, les modèles et les workflows doivent être hébergés/configurés séparément.\n\ndans les logs. Le `GH_TOKEN` est retiré de l'environnement au démarrage, après
+dans les logs. Le `GH_TOKEN` est retiré de l'environnement au démarrage, après
 avoir connecté l'outil `gh`.
+
+Les deux variables vidéo sont facultatives : sans elles, le serveur MCP vidéo
+reste désactivé. Le worker GPU, les modèles et les workflows doivent être
+hébergés/configurés séparément.
 
 ## 6. Stockage persistant : décision
 
