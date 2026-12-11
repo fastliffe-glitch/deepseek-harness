@@ -50,11 +50,24 @@ jobs:
           node-version: '24'
       - name: Validate Northflank settings against the repository
         run: node deploy/fastlife/ci/validate-deploy.mjs
-      - name: Secret scan of the FASTLIFE files (gitleaks, no upload)
+      - name: Secret scan of the FASTLIFE files (gitleaks, no secret output)
         run: |
-          set -o pipefail
+          set -u
+          report_dir="$(mktemp -d)"
+          trap 'rm -rf "$report_dir"' EXIT
+          i=0
           for p in deploy/fastlife docs/fastlife Dockerfile.fastlife render.yaml .env.example NORTHFLANK_DEPLOY.md .github/workflows/fastlife-ci.yml; do
-            docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.3 dir "/repo/$p" --config /repo/.gitleaks.toml --no-banner --redact || exit 1
+            i=$((i + 1))
+            report="/report/findings-$i.json"
+            set +e
+            docker run --rm -v "$PWD:/repo:ro" -v "$report_dir:/report" zricethezav/gitleaks:v8.24.3 dir "/repo/$p" --config /repo/.gitleaks.toml --report-format json --report-path "$report" --no-banner --redact
+            scan_status=$?
+            set -e
+            if [ "$scan_status" -ne 0 ]; then
+              echo "::error::Gitleaks findings (metadata only; secret values are never printed):"
+              node -e 'const fs=require("node:fs");const a=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));for(const x of a)console.log(JSON.stringify({file:x.File,line:x.StartLine,rule:x.RuleID}));' "$report_dir/findings-$i.json"
+              exit "$scan_status"
+            fi
           done
           echo "::notice title=Secret scan::gitleaks found no secret in the FASTLIFE files"
 
