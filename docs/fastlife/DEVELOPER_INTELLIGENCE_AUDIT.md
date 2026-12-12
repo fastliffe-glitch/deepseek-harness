@@ -12,9 +12,9 @@ FASTLIFE CODE reste construit autour du moteur DeepSeek Harness (DSH). On ne clo
 
 ## État FASTLIFE déjà présent
 
-À la base V4 inspectée, le dépôt contient déjà neuf skills FASTLIFE sous `deploy/fastlife/skills/` : Architect, Debugger, Developer, DevOps, Orchestrator, Security, Tester, UI et Video. Le profil `deploy/fastlife/fastlife.patch.yml` active Agent Teams pour les nouvelles sessions et déclare le serveur vidéo MCP facultatif. La documentation précise que la galerie/studio vidéo dédié n'est pas terminé et que le worker GPU/modèles restent externes.
+À la base V4, le dépôt contient déjà douze skills FASTLIFE sous `deploy/fastlife/skills/` : Architect, Debugger, Developer, DevOps, Orchestrator, Security, Tester, UI, Video, Systematic Debugging, TDD et Verification Gate. Le skill `fastlife-product-clarifier` a été ajouté sur la branche Developer Intelligence. Le profil `deploy/fastlife/fastlife.patch.yml` active Agent Teams pour les nouvelles sessions et déclare le serveur vidéo MCP facultatif. La documentation précise que la galerie/studio vidéo dédié n'est pas terminé et que le worker GPU/modèles restent externes.
 
-La mission Developer Intelligence doit donc renforcer les workflows et outils existants sans prétendre que les capacités manquantes sont déjà livrées.
+La mission Developer Intelligence doit donc renforcer les workflows et outils existants sans dupliquer les compétences déjà présentes ni prétendre que les capacités manquantes sont déjà livrées.
 
 ## Résultats par dépôt
 
