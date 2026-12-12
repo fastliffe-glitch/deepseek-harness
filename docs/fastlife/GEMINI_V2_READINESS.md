@@ -23,10 +23,13 @@ Les fichiers suivants sont maintenant présents sur cette branche :
 
 - `deploy/fastlife/gemini-v2.patch.yml` : profil DSH headless avec route `google`, référence de secret `GEMINI_API_KEY` et retries bornés (`normal`, 2 retries).
 - `deploy/fastlife/gemini-headless.sh` : lanceur shell qui exige la clé et le modèle par variables d'environnement, puis appelle `dsh --profile headless --patch ...` sans lancer de CLI concurrent.
-- `deploy/fastlife/gemini-headless.test.sh` : tests de contrat hors ligne pour les variables manquantes, l'identifiant de modèle mal formé, la transmission des arguments et la propagation du code de sortie.
+- `deploy/fastlife/usage-log.mjs` : relais JSONL DSH qui conserve le flux original et n'enregistre que les compteurs d'usage fournis par le fournisseur ; aucun prompt, argument d'outil ou résultat d'outil n'est journalisé.
+- `deploy/fastlife/gemini-headless.test.sh` : tests de contrat hors ligne pour les variables manquantes, l'identifiant de modèle mal formé, la transmission des arguments, la propagation du code de sortie et l'extraction d'un événement d'usage simulé.
 - `.github/workflows/fastlife-ci.yml` : la CI exécute la syntaxe shell et ce test de contrat sur la branche de travail.
 
-Le test de contrat a été exécuté dans un environnement shell isolé et a réussi (`Gemini headless launcher contract: PASS`). GitHub Actions n'a cependant encore fourni aucun run sur cette branche. Aucun test de build DSH, de chargement réel du patch, ni d'appel réseau Gemini n'est donc validé. Le journal d'usage et le mode lecture seule ne sont pas encore implémentés.
+Le format d'événement d'usage a été vérifié dans `packages/bundle/headless/src/json-stream.ts` : DSH émet `status/step_end` avec `usage` dérivé de `TokenUsage` (`inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `reasoningTokens`) lorsque l'ensemble des tentatives est connu. `usage-log.mjs` lit ces champs et les écrit uniquement si `FASTLIFE_USAGE_LOG` est défini. Le test hors ligne couvre un événement représentatif simulé ; il ne remplace pas un test de bout en bout avec le vrai DSH.
+
+Le premier test de contrat shell isolé a réussi. Le nouveau test incluant le journal d'usage a été ajouté à la CI, mais GitHub Actions n'a encore fourni aucun run sur cette branche. Aucun build DSH, chargement réel du patch, ni appel réseau Gemini n'est donc validé. Le mode lecture seule reste à implémenter et à tester.
 
 ## Architecture cible
 
@@ -35,7 +38,7 @@ Le test de contrat a été exécuté dans un environnement shell isolé et a ré
 3. Le secret reste uniquement dans l'environnement du serveur, sous le nom `GEMINI_API_KEY`. Il ne doit jamais être commité, renvoyé au navigateur, inclus dans un log ou ajouté à un fichier de configuration versionné.
 4. Le lanceur appelle le mode headless natif DSH. Il ne lance pas un second moteur.
 5. Les paramètres de retries sont explicites et bornés en mode normal. Ne pas utiliser un mode de retries illimités.
-6. Les événements d'usage sont extraits uniquement d'une structure réellement observée et testée. Si DSH/pi-ai ne fournit pas un champ de tokens dans un événement, afficher « non disponible » plutôt que d'inventer une consommation.
+6. Les événements d'usage proviennent de `status/step_end` dans le flux JSON DSH. Le logger conserve uniquement les compteurs réellement présents et affiche « non disponible » lorsqu'aucun échantillon complet n'est fourni.
 7. Le mode lecture seule doit être testé par une tentative d'écriture refusée, et pas seulement par un libellé dans l'interface.
 
 ## Tests obligatoires avant de dire « Gemini V2 prêt »
@@ -50,6 +53,7 @@ Le test de contrat a été exécuté dans un environnement shell isolé et a ré
 - Les retries respectent le nombre configuré et ne deviennent jamais illimités par défaut.
 - Le lanceur transmet correctement les arguments et propage les codes de sortie DSH.
 - Le mode lecture seule refuse réellement toute écriture.
+- Le logger n'enregistre aucun prompt, argument d'outil, résultat d'outil ou secret.
 
 ### Tests nécessitant une clé réelle
 - Appel minimal au modèle choisi.
