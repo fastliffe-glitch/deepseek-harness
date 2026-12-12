@@ -7,7 +7,6 @@
 import { spawn } from 'node:child_process'
 import { appendFile, mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { createInterface } from 'node:readline'
 
 const args = process.argv.slice(2)
 const child = spawn('dsh', args, { stdio: ['inherit', 'pipe', 'inherit'] })
@@ -41,7 +40,10 @@ function addUsage(event) {
   }
   const target = process.env.FASTLIFE_USAGE_LOG
   if (target) {
-    logQueue = logQueue.then(() => appendFile(target, JSON.stringify(record) + '\n', { mode: 0o600 }))
+    logQueue = logQueue.then(async () => {
+      await mkdir(dirname(target), { recursive: true, mode: 0o700 })
+      await appendFile(target, JSON.stringify(record) + '\n', { mode: 0o600 })
+    })
   }
 }
 
@@ -67,8 +69,8 @@ child.stdout.on('data', (chunk) => {
   }
 })
 child.on('error', (error) => {
+  spawnFailed = true
   process.stderr.write('[fastlife-gemini] unable to start DSH: ' + error.message + '\n')
-  process.exitCode = 127
 })
 child.on('close', async (code, signal) => {
   if (buffer.length > 0) handleLine(buffer.replace(/\r$/, ''))
@@ -91,6 +93,7 @@ child.on('close', async (code, signal) => {
   } else {
     process.stderr.write('[fastlife-gemini] token usage unavailable from provider stream\n')
   }
-  if (signal) process.exitCode = 128 + (signal === 'SIGINT' ? 2 : signal === 'SIGTERM' ? 15 : 1)
+  if (spawnFailed) process.exitCode = 127
+  else if (signal) process.exitCode = 128 + (signal === 'SIGINT' ? 2 : signal === 'SIGTERM' ? 15 : 1)
   else if (typeof code === 'number') process.exitCode = code
 })
