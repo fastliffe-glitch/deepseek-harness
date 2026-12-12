@@ -101,6 +101,9 @@ jobs:
           node --import tsx/esm apps/cli/src/bin.ts web --patch deploy/fastlife/fastlife.patch.yml --dump-config > fastlife-profile.yml
           grep -q 'defaultEnabled: true' fastlife-profile.yml
           grep -q 'maxTasks: 256' fastlife-profile.yml
+          FASTLIFE_TOKEN_SAVIOR_ENABLED=1 FASTLIFE_N8N_MCP_ENABLED=1 node --import tsx/esm apps/cli/src/bin.ts web --patch deploy/fastlife/fastlife.patch.yml --dump-config > fastlife-devint-profile.yml
+          grep -q 'fastlife-token-savior' fastlife-devint-profile.yml
+          grep -q 'fastlife-n8n' fastlife-devint-profile.yml
       - name: Validate Gemini V2 headless profile composition (no network call)
         run: |
           FASTLIFE_GEMINI_MODEL=gemini-test GEMINI_API_KEY=dummy \
