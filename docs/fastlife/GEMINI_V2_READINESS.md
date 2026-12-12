@@ -21,15 +21,15 @@ Conclusion : Gemini V2 doit être une configuration d'exploitation FASTLIFE au-d
 
 Les fichiers suivants sont maintenant présents sur cette branche :
 
-- `deploy/fastlife/gemini-v2.patch.yml` : profil DSH headless avec route `google`, référence de secret `GEMINI_API_KEY` et retries bornés (`normal`, 2 retries).
-- `deploy/fastlife/gemini-headless.sh` : lanceur shell qui exige la clé et le modèle par variables d'environnement, puis appelle `dsh --profile headless --patch ...` sans lancer de CLI concurrent.
-- `deploy/fastlife/usage-log.mjs` : relais JSONL DSH qui conserve le flux original et n'enregistre que les compteurs d'usage fournis par le fournisseur ; aucun prompt, argument d'outil ou résultat d'outil n'est journalisé.
-- `deploy/fastlife/gemini-headless.test.sh` : tests de contrat hors ligne pour les variables manquantes, l'identifiant de modèle mal formé, la transmission des arguments, la propagation du code de sortie et l'extraction d'un événement d'usage simulé.
-- `.github/workflows/fastlife-ci.yml` : la CI exécute la syntaxe shell et ce test de contrat sur la branche de travail.
+- `deploy/fastlife/gemini-v2.patch.yml` : insère explicitement le plugin `@deepseek-ai/dsh-llm-pi-ai` dans le profil headless, déclare la route Google, référence `GEMINI_API_KEY` et borne les retries à deux en mode normal.
+- `deploy/fastlife/gemini-headless.sh` : exige la clé et le modèle par variables d'environnement, puis appelle le DSH headless natif. Il impose `workspace-write` et `approval-policy ask`, et refuse les arguments qui tentent de remplacer ces barrières.
+- `deploy/fastlife/usage-log.mjs` : relais JSONL DSH qui conserve le flux original et n'enregistre que les compteurs d'usage fournis par le fournisseur ; aucun prompt, argument d'outil ou résultat d'outil n'est journalisé. Le fichier d'usage est facultatif via `FASTLIFE_USAGE_LOG`.
+- `deploy/fastlife/gemini-headless.test.sh` : test de contrat hors ligne pour les variables manquantes, le modèle mal formé, le refus d'une neutralisation des approbations, les arguments, le flux JSONL, les compteurs simulés et le code de sortie.
+- `.github/workflows/fastlife-ci.yml` : syntaxe shell, vérification syntaxique Node, test de contrat et étape `--dump-config` du profil Gemini (sans appel réseau).
 
 Le format d'événement d'usage a été vérifié dans `packages/bundle/headless/src/json-stream.ts` : DSH émet `status/step_end` avec `usage` dérivé de `TokenUsage` (`inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `reasoningTokens`) lorsque l'ensemble des tentatives est connu. `usage-log.mjs` lit ces champs et les écrit uniquement si `FASTLIFE_USAGE_LOG` est défini. Le test hors ligne couvre un événement représentatif simulé ; il ne remplace pas un test de bout en bout avec le vrai DSH.
 
-Le premier test de contrat shell isolé a réussi. Le nouveau test incluant le journal d'usage a été ajouté à la CI, mais GitHub Actions n'a encore fourni aucun run sur cette branche. Aucun build DSH, chargement réel du patch, ni appel réseau Gemini n'est donc validé. Le mode lecture seule reste à implémenter et à tester.
+Le contrat shell a été exécuté dans un environnement isolé avec un faux exécutable DSH : transmission des arguments, refus des variables manquantes et des overrides de permissions, flux JSONL, enregistrement des compteurs simulés et propagation du code de sortie ont réussi. La vérification `node --check` du logger a également réussi dans cet environnement. Le workflow GitHub Actions est actif, mais il n'a encore fourni aucun run sur cette branche. Aucun build complet DSH, résultat de `--dump-config`, chargement réel du plugin dans une session, ni appel réseau Gemini n'est donc validé.
 
 ## Architecture cible
 
@@ -39,16 +39,16 @@ Le premier test de contrat shell isolé a réussi. Le nouveau test incluant le j
 4. Le lanceur appelle le mode headless natif DSH. Il ne lance pas un second moteur.
 5. Les paramètres de retries sont explicites et bornés en mode normal. Ne pas utiliser un mode de retries illimités.
 6. Les événements d'usage proviennent de `status/step_end` dans le flux JSON DSH. Le logger conserve uniquement les compteurs réellement présents et affiche « non disponible » lorsqu'aucun échantillon complet n'est fourni.
-7. Le mode lecture seule doit être testé par une tentative d'écriture refusée, et pas seulement par un libellé dans l'interface.
+7. Le mode actuel n'est pas lecture seule : il autorise les modifications dans le workspace, mais conserve les approbations DSH. Les opérations sensibles restent soumises à l'approbation et le lanceur refuse les overrides de politique.
 
 ## Tests obligatoires avant de dire « Gemini V2 prêt »
 
 ### Tests sans clé réseau
-- Le profil FASTLIFE se charge sans casser le profil par défaut.
-- Le fournisseur et le modèle sont résolus depuis le catalogue réel.
+- Le `--dump-config` du profil headless inclut le plugin pi-ai et la route Google sans modifier le profil Web par défaut.
+- Le fournisseur est présent dans la composition réelle ; le modèle configuré est vérifié contre le catalogue pi-ai lors du premier lancement réel (le dump de configuration seul ne prouve pas cette résolution).
 - Une route Gemini simulée traite le streaming.
 - Un appel d'outil Gemini simulé est correctement rejoué.
-- Une clé absente produit une erreur contrôlée sans fuite de secret.
+- Une clé absente est rejetée par le lanceur avant le démarrage DSH ; la résolution réelle des credentials est aussi testée sans fuite de secret.
 - Une clé factice est masquée dans tous les logs.
 - Les retries respectent le nombre configuré et ne deviennent jamais illimités par défaut.
 - Le lanceur transmet correctement les arguments et propage les codes de sortie DSH.
@@ -70,7 +70,7 @@ Ces tests réseau restent « non exécutés » tant qu'une clé de test n'est pa
 - La disponibilité d'un niveau gratuit dépend du compte/projet Google, du modèle et des conditions tarifaires du moment ; elle n'est pas garantie par ce dépôt.
 - Ajouter des limites de taille, de durée, de concurrence et de retries.
 - Afficher clairement le fournisseur, le modèle, l'état de connexion et les données de consommation réellement disponibles. Le logger ne calcule aucun coût monétaire et ne prétend pas connaître le tarif effectif du compte.
-- L'exécution de code reste soumise au sandbox et aux approbations DSH ; la sélection de Gemini ne doit pas élargir les permissions.
+- L'exécution de code reste limitée au workspace via `workspace-write` et aux approbations DSH via `ask` ; la sélection de Gemini ne doit pas élargir les permissions.
 
 ## Critère de sortie
 
