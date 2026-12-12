@@ -12,7 +12,7 @@ FASTLIFE CODE reste construit autour du moteur DeepSeek Harness (DSH). On ne clo
 
 ## État FASTLIFE déjà présent
 
-À la base V4, le dépôt contient déjà douze skills FASTLIFE sous `deploy/fastlife/skills/` : Architect, Debugger, Developer, DevOps, Orchestrator, Security, Tester, UI, Video, Systematic Debugging, TDD et Verification Gate. Le skill `fastlife-product-clarifier` a été ajouté sur la branche Developer Intelligence. Le profil `deploy/fastlife/fastlife.patch.yml` active Agent Teams pour les nouvelles sessions et déclare le serveur vidéo MCP facultatif. La documentation précise que la galerie/studio vidéo dédié n'est pas terminé et que le worker GPU/modèles restent externes.
+À la base V4, le dépôt contient déjà dix-sept skills FASTLIFE sous `deploy/fastlife/skills/` : Architect, Code Review, Context Efficiency, Debugger, Developer, DevOps, n8n Workflows, Orchestrator, Security, Skill Discovery, Systematic Debugging, TDD, Tester, UI, Verification Gate, Video et Web App Testing. Le skill `fastlife-product-clarifier` a été ajouté sur la branche Developer Intelligence : le total actuel est donc dix-huit. Le Dockerfile copie ces skills vers `/home/fastlife/.agents/skills`, l'un des emplacements de découverte locaux DSH documentés dans `docs/subsystems/skills.md`. Le profil `deploy/fastlife/fastlife.patch.yml` active Agent Teams pour les nouvelles sessions et déclare le serveur vidéo MCP facultatif.
 
 La mission Developer Intelligence doit donc renforcer les workflows et outils existants sans dupliquer les compétences déjà présentes ni prétendre que les capacités manquantes sont déjà livrées.
 
@@ -48,7 +48,7 @@ La mission Developer Intelligence doit donc renforcer les workflows et outils ex
 ## Ordre d'implémentation
 
 ### Phase A — Clarification et méthode d'ingénierie
-Créer/valider un skill FASTLIFE de clarification des besoins, puis comparer les méthodes Superpowers et Matt Pocock aux skills Architect/Developer existants. Définir un flux : brief → questions ciblées → critères d'acceptation → plan → accord → tests → implémentation → revue.
+Le premier skill FASTLIFE de clarification est créé et installé dans le répertoire de skills du conteneur. Le TDD, le débogage systématique, la revue et la vérification existent déjà : ne pas les recopier. Prochaine étape : comparer précisément les skills Superpowers et Matt Pocock aux rôles Architect/Developer/Clarifier existants, puis n'intégrer que les lacunes réelles. Le flux cible est : brief → questions ciblées → critères d'acceptation → plan → accord → tests → implémentation → revue.
 
 ### Phase B — Skills catalogue
 Auditer les skills sélectionnés de Vercel et Anthropic, vérifier leurs licences individuelles, puis les importer sélectivement avec attribution et tests de découverte DSH. Le CLI Vercel ne doit pas être requis à l'exécution.
@@ -81,7 +81,8 @@ La prochaine implémentation doit rester sur le choix confirmé : DSH headless (
 ## État de validation de ce document
 
 - Audit initial des sept README, métadonnées GitHub et licences racines disponibles : effectué. Pour Anthropic, aucune licence racine n'a été trouvée ; le contrôle des licences par sous-dossier reste obligatoire.
-- Comparaison des skills FASTLIFE existants : effectuée ; TDD, débogage systématique et vérification existaient déjà, donc aucune copie redondante n'est justifiée.
+- Inventaire de l'arborescence des skills et vérification de leur emplacement de découverte dans le Dockerfile : effectué (17 skills existants à V4, 18 sur la branche avec Product Clarifier).
+- Comparaison initiale des rôles : TDD, débogage systématique, revue, vérification, découverte de skills, efficacité de contexte, n8n et tests web existaient déjà ; aucune copie redondante n'est justifiée.
 - Copie de code upstream : aucune.
 - Installation des sept dépôts : aucune.
 - Tests build/CI/MCP : non exécutés dans cet environnement.
