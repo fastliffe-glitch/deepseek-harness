@@ -49,10 +49,8 @@
       config:
         serverName: fastlife-n8n
         transport: stdio
-        command: npx
-        args:
-          - --yes
-          - n8n-mcp@2.107.0
+        command: /usr/local/bin/n8n-mcp
+        args: []
         cwd: !!js "process.env.FASTLIFE_WORKSPACES || '/data/workspaces'"
         env:
           MCP_MODE: stdio
