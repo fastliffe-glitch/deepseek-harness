@@ -101,6 +101,15 @@ jobs:
           node --import tsx/esm apps/cli/src/bin.ts web --patch deploy/fastlife/fastlife.patch.yml --dump-config > fastlife-profile.yml
           grep -q 'defaultEnabled: true' fastlife-profile.yml
           grep -q 'maxTasks: 256' fastlife-profile.yml
+      - name: Validate Gemini V2 headless profile composition (no network call)
+        run: |
+          FASTLIFE_GEMINI_MODEL=gemini-test GEMINI_API_KEY=dummy \
+            node --import tsx/esm apps/cli/src/bin.ts --profile headless \
+            --patch deploy/fastlife/gemini-v2.patch.yml --dump-config > gemini-profile.yml
+          grep -q 'llm-pi-ai' gemini-profile.yml
+          grep -q 'google' gemini-profile.yml
+          grep -q 'gemini-test' gemini-profile.yml
+          grep -q 'maxRetries: 2' gemini-profile.yml
       - name: Typecheck
         run: pnpm run typecheck
 
