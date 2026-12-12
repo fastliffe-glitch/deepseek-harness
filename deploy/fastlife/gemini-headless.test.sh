@@ -1,5 +1,5 @@
 #!/bin/sh
-# Offline contract tests for the Gemini headless launcher.
+# Offline contract tests for the Gemini headless launcher and usage logger.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
@@ -11,7 +11,9 @@ mkdir -p "$TMP/bin"
 cat > "$TMP/bin/dsh" <<'STUB'
 #!/bin/sh
 : "${FASTLIFE_TEST_CAPTURE:?}"
-printf '%s\n' "$@" > "$FASTLIFE_TEST_CAPTURE"
+printf '%s\\n' "$@" > "$FASTLIFE_TEST_CAPTURE"
+printf '%s\\n' '{"type":"session","sessionId":"session-test"}'
+printf '%s\\n' '{"type":"status","phase":"step_end","usage":{"inputTokens":7,"outputTokens":3,"cacheReadTokens":2}}'
 exit "${FASTLIFE_TEST_EXIT:-0}"
 STUB
 chmod +x "$TMP/bin/dsh"
@@ -29,16 +31,23 @@ fi
 
 # The launcher passes options/task as distinct arguments and preserves DSH's exit code.
 CAPTURE="$TMP/args"
+OUT="$TMP/stdout"
+USAGE="$TMP/usage.jsonl"
 set +e
 env GEMINI_API_KEY=dummy FASTLIFE_GEMINI_MODEL=gemini-test \
-  FASTLIFE_TEST_CAPTURE="$CAPTURE" FASTLIFE_TEST_EXIT=17 PATH="$TMP/bin:$PATH" \
-  sh "$RUNNER" --json --session-id "session test" "build the app"
+  FASTLIFE_TEST_CAPTURE="$CAPTURE" FASTLIFE_TEST_EXIT=17 FASTLIFE_USAGE_LOG="$USAGE" \
+  PATH="$TMP/bin:$PATH" sh "$RUNNER" --session-id "session test" "build the app" > "$OUT" 2>"$TMP/stderr"
 STATUS=$?
 set -e
 [ "$STATUS" -eq 17 ] || { echo "expected DSH exit 17, got $STATUS" >&2; exit 1; }
 
 EXPECTED="$TMP/expected"
-printf '%s\n' --profile headless --patch "$ROOT/deploy/fastlife/gemini-v2.patch.yml" \
+printf '%s\\n' --profile headless --patch "$ROOT/deploy/fastlife/gemini-v2.patch.yml" \
   --json --session-id "session test" "build the app" > "$EXPECTED"
 cmp "$EXPECTED" "$CAPTURE"
-echo "Gemini headless launcher contract: PASS"
+printf '%s\\n' '{"type":"session","sessionId":"session-test"}' '{"type":"status","phase":"step_end","usage":{"inputTokens":7,"outputTokens":3,"cacheReadTokens":2}}' > "$EXPECTED"
+cmp "$EXPECTED" "$OUT"
+grep -q '"type":"usage_step"' "$USAGE"
+grep -q '"inputTokens":7' "$USAGE"
+grep -q 'provider-reported tokens: input=7 output=3 cache_read=2' "$TMP/stderr"
+echo "Gemini headless launcher + usage contract: PASS"
