@@ -23,3 +23,44 @@
         toolLoading: on-demand
         startupTimeoutMs: 30000
         toolCallTimeoutMs: 120000
+
+# Optional Developer Intelligence MCP servers. Both are installed in the image,
+# but remain disabled unless an operator explicitly enables them.
+- insert:
+    - id: mcp-server-fastlife-token-savior
+      name: '@deepseek-ai/dsh-mcp-manager/server'
+      disabled: !!js "process.env.FASTLIFE_TOKEN_SAVIOR_ENABLED !== '1'"
+      config:
+        serverName: fastlife-token-savior
+        transport: stdio
+        command: /opt/fastlife-token-savior/.venv/bin/token-savior
+        args: []
+        cwd: !!js "process.env.FASTLIFE_WORKSPACES || '/data/workspaces'"
+        env:
+          WORKSPACE_ROOTS: !!js "process.env.FASTLIFE_WORKSPACES || '/data/workspaces'"
+          TOKEN_SAVIOR_PROFILE: optimized
+        toolLoading: on-demand
+        startupTimeoutMs: 60000
+        toolCallTimeoutMs: 120000
+
+    - id: mcp-server-fastlife-n8n
+      name: '@deepseek-ai/dsh-mcp-manager/server'
+      disabled: !!js "process.env.FASTLIFE_N8N_MCP_ENABLED !== '1'"
+      config:
+        serverName: fastlife-n8n
+        transport: stdio
+        command: npx
+        args:
+          - --yes
+          - n8n-mcp@2.107.0
+        cwd: !!js "process.env.FASTLIFE_WORKSPACES || '/data/workspaces'"
+        env:
+          MCP_MODE: stdio
+          LOG_LEVEL: error
+          DISABLE_CONSOLE_OUTPUT: 'true'
+          N8N_API_URL: !!js "process.env.N8N_API_URL || ''"
+          N8N_API_KEY: !!js "process.env.N8N_API_KEY || ''"
+          N8N_MCP_ACCESS_TOKEN: !!js "process.env.N8N_MCP_ACCESS_TOKEN || ''"
+        toolLoading: on-demand
+        startupTimeoutMs: 120000
+        toolCallTimeoutMs: 120000
