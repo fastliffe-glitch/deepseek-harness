@@ -15,9 +15,10 @@ esac
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PATCH_FILE="$SCRIPT_DIR/gemini-v2.patch.yml"
+USAGE_LOGGER="$SCRIPT_DIR/usage-log.mjs"
 
-if [ ! -r "$PATCH_FILE" ]; then
-  echo "[fastlife-gemini] missing profile patch: $PATCH_FILE" >&2
+if [ ! -r "$PATCH_FILE" ] || [ ! -r "$USAGE_LOGGER" ]; then
+  echo "[fastlife-gemini] missing Gemini profile or usage logger" >&2
   exit 2
 fi
 
@@ -25,7 +26,11 @@ if ! command -v dsh >/dev/null 2>&1; then
   echo "[fastlife-gemini] dsh executable not found in PATH" >&2
   exit 127
 fi
+if ! command -v node >/dev/null 2>&1; then
+  echo "[fastlife-gemini] node executable not found in PATH" >&2
+  exit 127
+fi
 
-# All caller arguments are passed as distinct argv entries. With no task
-# argument, DSH reads the task from stdin. Exit status is DSH's real status.
-exec dsh --profile headless --patch "$PATCH_FILE" "$@"
+# JSONL is required because DSH exposes provider-reported token usage on
+# status/step_end. The logger passes every event through unchanged.
+exec node "$USAGE_LOGGER" --profile headless --patch "$PATCH_FILE" --json "$@"
