@@ -28,6 +28,31 @@ La mission Developer Intelligence doit donc renforcer les workflows et outils ex
 | `Mibayy/token-savior` | MIT | Serveur MCP de navigation structurelle du code et mémoire persistante | Candidat à une intégration MCP facultative. Tester transport DSH, périmètre d'indexation, persistance, confidentialité et preuve d'appels réels. Les économies de tokens annoncées ne sont pas considérées comme validées indépendamment. |
 | `czlonkowski/n8n-mcp` | MIT | Serveur MCP pour inspecter, construire, valider, tester et gérer des workflows n8n | Intégration facultative après test MCP. Commencer en lecture/validation ; toute écriture, exécution ou gestion d'identifiants doit être soumise à approbation explicite. Nécessite une instance n8n et des identifiants API accessibles ; hébergement potentiellement payant. |
 
+## Compatibilité réelle et dépendances observées
+
+### Cartographie avec les capacités FASTLIFE déjà présentes
+
+L'inspection du dépôt DSH montre que le moteur possède déjà un registre natif de skills : `ctx.skills`, un provider filesystem et un outil consommateur `skill`. La découverte locale inclut notamment `$HOME/.agents/skills`. Le `Dockerfile.fastlife` copie tout `deploy/fastlife/skills/` vers `/home/fastlife/.agents/skills/`. Les skills FASTLIFE sont donc dans un emplacement découvert par DSH ; ils ne sont pas de simples fichiers abandonnés dans le dépôt.
+
+| Dépôt upstream | Capacité utile | Skill ou composant FASTLIFE existant | Décision |
+|---|---|---|---|
+| Superpowers | clarification, plan, TDD, debugging, code review, sous-agents | Product Clarifier, Architect, TDD, Systematic Debugging, Code Review, Orchestrator | Réutiliser et renforcer les skills existants ; ne pas importer de doublons ni un second runtime. |
+| Matt Pocock | grill, spec, implémentation TDD, revue | Product Clarifier, Architect, Developer, TDD, Code Review | Adapter les pratiques pertinentes aux rôles existants. L'outil de publication vers un issue tracker ne doit pas être repris sans tracker configuré. |
+| Vercel Skills | recherche et installation de skills | registre `ctx.skills`, provider filesystem, Skill Discovery | Le CLI n'est pas nécessaire pour découvrir/charger les skills DSH locaux. Le garder outil de maintenance optionnel, sans dépendance de production. |
+| Anthropic Skills | exemples de skills spécialisés | Web App Testing et autres skills FASTLIFE ciblés | Comparer les lacunes avant toute importation ; contrôler la licence de chaque sous-dossier. |
+| Caveman | compaction et proxy de contexte | Context Efficiency | Le skill FASTLIFE définit déjà les limites sûres. Ne pas installer le proxy/CLI dans le runtime avant tests de non-régression. |
+| Token Savior | navigation structurelle, mémoire MCP, hooks Bash | Context Efficiency, Skill Discovery | Aucun serveur Token Savior n'est actuellement configuré. Candidat MCP séparé, d'abord navigation en lecture seule. Hooks de réécriture Bash désactivés par défaut. |
+| n8n-MCP | inspection, validation, édition et exécution de workflows | n8n Workflows | Le skill existe, mais aucun serveur n8n-MCP ni instance n8n n'est actuellement connecté. Ne pas confondre instructions et accès réel. |
+
+### Dépendances et risques précis
+
+- **Token Savior** : le `pyproject.toml` consulté déclare Python >=3.11 et des dépendances de base MCP, PyYAML, tree-sitter (core + Java/Ruby) et watchfiles. L'extra `memory-vector` ajoute sqlite-vec, fastembed et ONNX Runtime (plafonné à <1.30 par le projet) : coût disque/RAM et temps d'installation supplémentaires. Le README indique que les hooks Bash sont opt-in ; les compacteurs PostToolUse n'enlèvent pas le texte brut déjà envoyé au modèle, alors que le PreToolUse rewriter modifie la commande exécutée et mérite une validation de sécurité spécifique. Le dépôt précise aussi que les sources de benchmark et fixtures ne sont pas publiées et qu'une mesure de re-mesure antérieure a été retirée : les économies annoncées ne sont pas une preuve FASTLIFE.
+- **n8n-MCP** : le `package.json` consulté indique Node.js `^22.23.4 || ^24.22.1 || >=26.12.1`, le SDK MCP, plusieurs packages n8n (`n8n-core`, `n8n-nodes-base`, `n8n-workflow`), Express, OpenAI, sql.js et autres dépendances. Le serveur ne fournit pas l'instance n8n. Il faut une instance joignable et une clé API ; un hébergement n8n managé ou un serveur cloud peut coûter. Les outils de gestion d'identifiants, modifications de workflows et exécutions créent des effets sensibles : commencer avec des outils de lecture/validation et un environnement de test.
+- **Vercel Skills CLI** : version consultée 1.10.1, Node >=22.20, dépendances runtime `nostics`, `tar`, `yaml`. Le CLI télécharge/écrit des skills dans le projet et peut donc introduire du contenu non fiable. Le registre DSH local évite d'ajouter cette dépendance au démarrage FASTLIFE.
+- **Caveman** : le package d'installation 5.1.0 dépend de `@caveman-ai/cli` ^5.0.0. Le bénéfice revendiqué vient d'une modification du contexte/outillage et dépend du modèle et du benchmark. L'installer pourrait modifier les commandes ou hooks des agents : la stratégie retenue reste l'adaptation du skill, puis une évaluation isolée du proxy.
+- **Anthropic Skills** : le README indique que beaucoup de skills sont Apache-2.0, mais cela ne donne pas une licence uniforme au dépôt. Chaque dossier, script et ressource doit être contrôlé avant toute réutilisation.
+- **Superpowers / Matt Pocock** : leurs dépôts de skills sont MIT, mais leurs instructions sont conçues pour plusieurs agents et peuvent supposer un outil `Skill`, un tracker ou un runtime de sous-agents propre à leur environnement. FASTLIFE adapte seulement les méthodes qui correspondent aux services DSH réellement disponibles.
+
 ## Règles de licence et de provenance
 
 1. Pour chaque contenu réutilisé, conserver le dépôt source, le SHA upstream, le chemin, la licence, les notices de copyright et les modifications locales.
