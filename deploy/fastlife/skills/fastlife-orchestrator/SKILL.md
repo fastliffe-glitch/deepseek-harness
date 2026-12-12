@@ -37,12 +37,12 @@ Start independent children with unique names and non-overlapping assignments:
 1. `architect` — inspect the current repository and propose the smallest safe implementation plan; do not edit.
 2. `ui` — iPhone-first interface, accessibility, Safari/WebKit and responsive behavior.
 3. `backend` — API, runtime, persistence and integration work.
-4. `video` — video-generation bridge, model/workflow readiness and avatar/lip-sync requirements.
+4. `integrations` — external APIs, MCP servers, databases, persistence and service contracts.
 5. `qa` — reproduce defects, add tests and verify actual test output.
 6. `security` — secrets, authentication, sandbox, permissions and dependency review.
 7. `devops` — Docker, CI, hosting, health checks and operational limits.
 
-Give each child a complete prompt with the project goal, relevant paths, constraints, expected deliverable and files it must avoid. Use the matching FASTLIFE skill where relevant. Start independent tasks in parallel when the runtime permits.
+The video/3D specialist is conditional: start it only when the approved task actually includes video, avatars, media generation or 3D. For ordinary software work, keep the seven-child team focused on product, UI, backend, integrations, QA, security and DevOps. Give each child a complete prompt with the project goal, relevant paths, constraints, expected deliverable and files it must avoid. Use the matching FASTLIFE skill where relevant. Start independent tasks in parallel when the runtime permits.
 
 ## Coordination and truthfulness
 
