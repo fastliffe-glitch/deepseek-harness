@@ -80,7 +80,8 @@ La prochaine implémentation doit rester sur le choix confirmé : DSH headless (
 
 ## État de validation de ce document
 
-- Audit README, métadonnées et licences racines disponibles : effectué.
+- Audit initial des sept README, métadonnées GitHub et licences racines disponibles : effectué. Pour Anthropic, aucune licence racine n'a été trouvée ; le contrôle des licences par sous-dossier reste obligatoire.
+- Comparaison des skills FASTLIFE existants : effectuée ; TDD, débogage systématique et vérification existaient déjà, donc aucune copie redondante n'est justifiée.
 - Copie de code upstream : aucune.
 - Installation des sept dépôts : aucune.
 - Tests build/CI/MCP : non exécutés dans cet environnement.
