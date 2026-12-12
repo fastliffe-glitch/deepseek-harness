@@ -17,9 +17,16 @@ La base DSH possède déjà une intégration pi-ai multi-fournisseurs dans `pack
 
 Conclusion : Gemini V2 doit être une configuration d'exploitation FASTLIFE au-dessus des composants existants, pas un nouvel adaptateur Gemini. Le choix de conception reste : DSH headless + route Gemini pi-ai. Le Gemini CLI officiel n'est pas ajouté.
 
-## Ce qui n'est pas encore livré
+## État de livraison sur la branche Developer Intelligence
 
-À la base V4 inspectée, aucun des fichiers annoncés précédemment `gemini.patch.yml`, `gemini-headless.sh` ou `usage-log.mjs` n'existe dans le dépôt. La présence du fournisseur Google dans DSH ne prouve pas qu'un profil FASTLIFE complet, un lanceur, un journal de consommation ou un mode lecture seule soient déjà implémentés.
+Les fichiers suivants sont maintenant présents sur cette branche :
+
+- `deploy/fastlife/gemini-v2.patch.yml` : profil DSH headless avec route `google`, référence de secret `GEMINI_API_KEY` et retries bornés (`normal`, 2 retries).
+- `deploy/fastlife/gemini-headless.sh` : lanceur shell qui exige la clé et le modèle par variables d'environnement, puis appelle `dsh --profile headless --patch ...` sans lancer de CLI concurrent.
+- `deploy/fastlife/gemini-headless.test.sh` : tests de contrat hors ligne pour les variables manquantes, l'identifiant de modèle mal formé, la transmission des arguments et la propagation du code de sortie.
+- `.github/workflows/fastlife-ci.yml` : la CI exécute la syntaxe shell et ce test de contrat sur la branche de travail.
+
+Le test de contrat a été exécuté dans un environnement shell isolé et a réussi (`Gemini headless launcher contract: PASS`). GitHub Actions n'a cependant encore fourni aucun run sur cette branche. Aucun test de build DSH, de chargement réel du patch, ni d'appel réseau Gemini n'est donc validé. Le journal d'usage et le mode lecture seule ne sont pas encore implémentés.
 
 ## Architecture cible
 
