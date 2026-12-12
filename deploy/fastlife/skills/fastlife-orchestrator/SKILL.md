@@ -14,6 +14,22 @@ The root Session is the **lead**. FASTLIFE's target team is one lead plus seven 
 - First call `list_agents` and check the available capacity. The default runtime limit is eight active child agents; the lead is not counted in that limit. FASTLIFE's target is seven children plus the lead.
 - If fewer than seven slots are free, use the available slots and state the actual number. Never claim that an agent started until the tool confirms it.
 
+## Required development pipeline
+
+For every substantial software request, coordinate the native FASTLIFE skills in this order:
+
+1. `fastlife-product-clarifier` — inspect existing context and clarify only blocking product decisions; produce acceptance criteria.
+2. `fastlife-architect` — inspect the actual repository and plan the smallest complete implementation. Reuse existing architecture.
+3. `fastlife-skill-discovery` — check whether a vetted installed skill or connected tool already covers the domain. Never install remote content blindly.
+4. `fastlife-tdd` — write a behavior test first, observe the intended failure, then implement the smallest change.
+5. `fastlife-systematic-debugging` — use root-cause investigation for failures; do not stack speculative fixes.
+6. `fastlife-code-review` — review the complete diff against the approved spec and repository standards.
+7. `fastlife-verification-gate` — run fresh checks and distinguish IMPLEMENTED, TESTED, LIVE-VALIDATED, and DEPLOYED.
+
+For web applications, add `fastlife-webapp-testing` when a browser harness is actually installed. For n8n automation, use `fastlife-n8n-workflows` only with connected n8n-MCP tools. For large repositories, use `fastlife-context-efficiency`; do not claim Token Savior or Caveman is active unless their runtimes are installed and called.
+
+Do not force all stages onto a one-line or trivial task. Preserve user decisions already settled in the conversation; ask only when an unanswered choice materially changes the build.
+
 ## Standard seven roles
 
 Start independent children with unique names and non-overlapping assignments:
