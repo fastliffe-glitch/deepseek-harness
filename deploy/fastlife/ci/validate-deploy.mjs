@@ -47,9 +47,9 @@ check(start.includes('--trusted-host'), 'start.sh passes the public domain to DS
 check(start.includes('--patch /app/deploy/fastlife/fastlife.patch.yml'), 'start.sh applies the FASTLIFE Agent Team defaults')
 check(start.includes('video-workflows.example.json'), 'start.sh seeds the editable video workflow manifest')
 check(docker.includes('python3-venv') && docker.includes('video_mcp/requirements.txt'), 'Dockerfile installs the isolated video MCP runtime')
+const teamPatch = read('deploy/fastlife/fastlife.patch.yml')
 check(teamPatch.includes('mcp-server-fastlife-video'), 'profile registers the optional FASTLIFE video MCP server')
 check(teamPatch.includes('ARTEX_VIDEO_WORKER_URL') && teamPatch.includes('ARTEX_VIDEO_WORKER_TOKEN'), 'video MCP reads worker secrets from runtime environment')
-const teamPatch = read('deploy/fastlife/fastlife.patch.yml')
 check(teamPatch.includes('defaultEnabled: true'), 'new root Sessions enable Agent Teams by default')
 check(teamPatch.includes('maxTasks: 256'), 'Agent Team task board has a bounded 256-task limit')
 
