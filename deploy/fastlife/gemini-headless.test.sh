@@ -11,9 +11,9 @@ mkdir -p "$TMP/bin"
 cat > "$TMP/bin/dsh" <<'STUB'
 #!/bin/sh
 : "${FASTLIFE_TEST_CAPTURE:?}"
-printf '%s\\n' "$@" > "$FASTLIFE_TEST_CAPTURE"
-printf '%s\\n' '{"type":"session","sessionId":"session-test"}'
-printf '%s\\n' '{"type":"status","phase":"step_end","usage":{"inputTokens":7,"outputTokens":3,"cacheReadTokens":2}}'
+printf '%s\n' "$@" > "$FASTLIFE_TEST_CAPTURE"
+printf '%s\n' '{"type":"session","sessionId":"session-test"}'
+printf '%s\n' '{"type":"status","phase":"step_end","usage":{"inputTokens":7,"outputTokens":3,"cacheReadTokens":2}}'
 exit "${FASTLIFE_TEST_EXIT:-0}"
 STUB
 chmod +x "$TMP/bin/dsh"
@@ -42,10 +42,10 @@ set -e
 [ "$STATUS" -eq 17 ] || { echo "expected DSH exit 17, got $STATUS" >&2; exit 1; }
 
 EXPECTED="$TMP/expected"
-printf '%s\\n' --profile headless --patch "$ROOT/deploy/fastlife/gemini-v2.patch.yml" \
+printf '%s\n' --profile headless --patch "$ROOT/deploy/fastlife/gemini-v2.patch.yml" \
   --json --session-id "session test" "build the app" > "$EXPECTED"
 cmp "$EXPECTED" "$CAPTURE"
-printf '%s\\n' '{"type":"session","sessionId":"session-test"}' '{"type":"status","phase":"step_end","usage":{"inputTokens":7,"outputTokens":3,"cacheReadTokens":2}}' > "$EXPECTED"
+printf '%s\n' '{"type":"session","sessionId":"session-test"}' '{"type":"status","phase":"step_end","usage":{"inputTokens":7,"outputTokens":3,"cacheReadTokens":2}}' > "$EXPECTED"
 cmp "$EXPECTED" "$OUT"
 grep -q '"type":"usage_step"' "$USAGE"
 grep -q '"inputTokens":7' "$USAGE"
