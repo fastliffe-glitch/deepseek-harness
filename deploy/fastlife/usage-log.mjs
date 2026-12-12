@@ -10,6 +10,8 @@ import { dirname } from 'node:path'
 
 const args = process.argv.slice(2)
 const child = spawn('dsh', args, { stdio: ['inherit', 'pipe', 'inherit'] })
+process.on('SIGINT', () => child.kill('SIGINT'))
+process.on('SIGTERM', () => child.kill('SIGTERM'))
 let spawnFailed = false
 let buffer = ''
 let sessionId
