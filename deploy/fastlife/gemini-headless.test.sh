@@ -20,7 +20,7 @@ chmod +x "$TMP/bin/dsh"
 if env -u GEMINI_API_KEY FASTLIFE_GEMINI_MODEL=gemini-test PATH="$TMP/bin:$PATH" sh "$RUNNER" "hello" >/dev/null 2>&1; then
   echo "expected missing key to fail" >&2; exit 1
 fi
-if env GEMINI_API_KEY=dummy -u FASTLIFE_GEMINI_MODEL PATH="$TMP/bin:$PATH" sh "$RUNNER" "hello" >/dev/null 2>&1; then
+if env -u FASTLIFE_GEMINI_MODEL GEMINI_API_KEY=dummy PATH="$TMP/bin:$PATH" sh "$RUNNER" "hello" >/dev/null 2>&1; then
   echo "expected missing model to fail" >&2; exit 1
 fi
 if env GEMINI_API_KEY=dummy FASTLIFE_GEMINI_MODEL='../bad' PATH="$TMP/bin:$PATH" sh "$RUNNER" "hello" >/dev/null 2>&1; then
