@@ -1,0 +1,10 @@
+4a1bba5692b8a58fa39364825ff84273433bf68b	refs/heads/fastlife-code
+6be4faa7d14b0275cb21d5eaf3061a3a9f977c45	refs/heads/fastlife-code-ci15-pwsh-utf8-fix
+c907d57586dcea1bfff7b105db2f4d66e9b50ec0	refs/heads/fastlife-code-complete-review
+82e760669ade69d7591e6d6c3fcd2d42835799f1	refs/heads/fastlife-code-complete-review-v2
+1049f3a623080755c9ec1a0a6cc9e295d67fa1bd	refs/heads/fastlife-code-phase2-orchestration
+be0e4d86d87ecc45b3bb5122d3b2cbdbe2106e4c	refs/heads/fastlife-code-phase2-orchestration-review
+7d07ea1715e97a7c427a231d1665adae386a8a97	refs/heads/fastlife-code-phase2-orchestration-v2
+b2cfea62cf5b45b557cba05adfa062acae67dc4b	refs/heads/fastlife-code-video-mcp
+b2cfea62cf5b45b557cba05adfa062acae67dc4b	refs/heads/fastlife-code-video-mcp-review
+da0d9842537f4ce472691d53ad9467eaa5a0b0a8	refs/heads/master
