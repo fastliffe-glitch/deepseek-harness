@@ -12,9 +12,9 @@ FASTLIFE CODE reste construit autour du moteur DeepSeek Harness (DSH). On ne clo
 
 ## État FASTLIFE déjà présent
 
-À la base V4, le dépôt contient déjà dix-sept skills FASTLIFE sous `deploy/fastlife/skills/` : Architect, Code Review, Context Efficiency, Debugger, Developer, DevOps, n8n Workflows, Orchestrator, Security, Skill Discovery, Systematic Debugging, TDD, Tester, UI, Verification Gate, Video et Web App Testing. Le skill `fastlife-product-clarifier` a été ajouté sur la branche Developer Intelligence : le total actuel est donc dix-huit. Le Dockerfile copie ces skills vers `/home/fastlife/.agents/skills`, l'un des emplacements de découverte locaux DSH documentés dans `docs/subsystems/skills.md`. Le profil `deploy/fastlife/fastlife.patch.yml` active Agent Teams pour les nouvelles sessions et déclare le serveur vidéo MCP facultatif.
+À la base V4, le dépôt contenait neuf skills FASTLIFE : Architect, Debugger, Developer, DevOps, Orchestrator, Security, Tester, UI et Video. Sur la branche Developer Intelligence, neuf skills supplémentaires sont maintenant présents : Code Review, Context Efficiency, n8n Workflows, Product Clarifier, Skill Discovery, Systematic Debugging, TDD, Verification Gate et Web App Testing. Le total actuel est de dix-huit. Le Dockerfile copie l'ensemble vers `/home/fastlife/.agents/skills`, l'un des emplacements de découverte locaux DSH documentés dans `docs/subsystems/skills.md`. Le profil `deploy/fastlife/fastlife.patch.yml` active Agent Teams pour les nouvelles sessions et déclare le serveur vidéo MCP facultatif.
 
-La mission Developer Intelligence doit donc renforcer les workflows et outils existants sans dupliquer les compétences déjà présentes ni prétendre que les capacités manquantes sont déjà livrées.
+La mission Developer Intelligence renforce donc les workflows existants par neuf skills DSH natifs et des règles d'orchestration adaptées, sans prétendre que les services MCP externes sont déjà connectés.
 
 ## Résultats par dépôt
 
@@ -106,7 +106,7 @@ Un test de contrat hors ligne du lanceur/logger a été exécuté dans un enviro
 ## État de validation de ce document
 
 - Audit initial des sept README, métadonnées GitHub et licences racines disponibles : effectué. Pour Anthropic, aucune licence racine n'a été trouvée ; le contrôle des licences par sous-dossier reste obligatoire.
-- Inventaire de l'arborescence des skills et vérification de leur emplacement de découverte dans le Dockerfile : effectué (17 skills existants à V4, 18 sur la branche avec Product Clarifier).
+- Inventaire de l'arborescence des skills et vérification de leur emplacement de découverte dans le Dockerfile : effectué (9 skills à V4, 18 sur la branche Developer Intelligence).
 - Comparaison initiale des rôles : TDD, débogage systématique, revue, vérification, découverte de skills, efficacité de contexte, n8n et tests web existaient déjà ; aucune copie redondante n'est justifiée.
 - Copie de code upstream : aucune.
 - Installation des sept dépôts : aucune.
