@@ -80,7 +80,7 @@ for (const [label, value] of [
 // 3. .env.example has names only
 const envEx = read('.env.example')
 for (const line of envEx.split('\n')) {
-  const m = line.match(/^(FASTLIFE_ACCESS_PASSWORD|DEEPSEEK_API_KEY|GH_TOKEN|FASTLIFE_GATE_SECRET|ARTEX_VIDEO_WORKER_URL|ARTEX_VIDEO_WORKER_TOKEN)=(.*)$/)
+  const m = line.match(/^(FASTLIFE_ACCESS_PASSWORD|DEEPSEEK_API_KEY|GEMINI_API_KEY|FASTLIFE_GEMINI_MODEL|FASTLIFE_USAGE_LOG|GH_TOKEN|FASTLIFE_GATE_SECRET|ARTEX_VIDEO_WORKER_URL|ARTEX_VIDEO_WORKER_TOKEN)=(.*)$/)
   if (m) check(m[2].trim() === '', `.env.example leaves ${m[1]} empty`)
 }
 
