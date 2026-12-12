@@ -21,9 +21,9 @@ FASTLIFE skill files were written as original, concise instructions for DSH and 
 - DSH native skills: added under `deploy/fastlife/skills/`; `Dockerfile.fastlife` copies this entire directory to `/home/fastlife/.agents/skills/` at image build.
 - Skills CLI: not installed; discovery procedure adapted.
 - Caveman runtime/proxy: not installed; only safe principles adapted.
-- Token Savior MCP: not installed; dependencies and MCP transport still need isolated build + integration tests.
-- n8n-MCP: skill added, but server and target n8n instance are not connected.
+- Token Savior MCP: packaged in a dedicated Docker Python venv; disabled by default. MCP stdio smoke test is in container CI but has not run.
+- n8n-MCP: packaged globally in Docker; disabled by default. Documentation/validation mode can run without an n8n instance; management tools require a user-configured instance and API key.
 - Browser testing: skill added; no browser framework was installed by this change.
 - Gemini V2: DSH-native provider profile, headless launcher, and usage logger added; offline contract tests are in CI, but no GitHub Actions run, live Gemini request, or deployment is yet confirmed.
 
-No upstream repository was cloned wholesale, no paid account was created, and no secret was added to the repository.
+No upstream repository was cloned wholesale, no paid account or n8n instance was created, and no secret was added to the repository.
