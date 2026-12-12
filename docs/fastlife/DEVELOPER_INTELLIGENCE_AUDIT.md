@@ -41,8 +41,8 @@ L'inspection du dépôt DSH montre que le moteur possède déjà un registre nat
 | Vercel Skills | recherche et installation de skills | registre `ctx.skills`, provider filesystem, Skill Discovery | Le CLI n'est pas nécessaire pour découvrir/charger les skills DSH locaux. Le garder outil de maintenance optionnel, sans dépendance de production. |
 | Anthropic Skills | exemples de skills spécialisés | Web App Testing et autres skills FASTLIFE ciblés | Comparer les lacunes avant toute importation ; contrôler la licence de chaque sous-dossier. |
 | Caveman | compaction et proxy de contexte | Context Efficiency | Le skill FASTLIFE définit déjà les limites sûres. Ne pas installer le proxy/CLI dans le runtime avant tests de non-régression. |
-| Token Savior | navigation structurelle, mémoire MCP, hooks Bash | Context Efficiency, Skill Discovery | Aucun serveur Token Savior n'est actuellement configuré. Candidat MCP séparé, d'abord navigation en lecture seule. Hooks de réécriture Bash désactivés par défaut. |
-| n8n-MCP | inspection, validation, édition et exécution de workflows | n8n Workflows | Le skill existe, mais aucun serveur n8n-MCP ni instance n8n n'est actuellement connecté. Ne pas confondre instructions et accès réel. |
+| Token Savior | navigation structurelle, mémoire MCP, hooks Bash | Context Efficiency, Skill Discovery | Le paquet `token-savior-recall==4.24.0` est ajouté à une venv dédiée dans le Dockerfile. Le serveur DSH est optionnel et désactivé par défaut ; le test MCP stdio est ajouté à la CI conteneur mais pas encore exécuté. Hooks de réécriture Bash non activés. |
+| n8n-MCP | inspection, validation, édition et exécution de workflows | n8n Workflows | Le paquet `n8n-mcp@2.107.0` est ajouté à l'image et le serveur DSH est optionnel, désactivé par défaut. Sans instance/clé API, le mode documentation/validation reste disponible ; aucune instance n8n n'est fournie. Test stdio ajouté à la CI mais pas encore exécuté. |
 
 ### Dépendances et risques précis
 
@@ -79,10 +79,10 @@ Le premier skill FASTLIFE de clarification est créé et installé dans le répe
 **État : adaptations ajoutées ; validation runtime en attente.** Skill Discovery (Vercel) et Webapp Testing (Anthropic) sont présents au format DSH natif. Le CLI Vercel n'est pas installé dans le runtime ; son exécution distante à chaque session serait une dépendance inutile et un risque de supply chain. Les compétences importées sont inventoriées dans `UPSTREAM_MANIFEST.md`.
 
 ### Phase C — Réduction du contexte
-**État : guide natif ajouté ; MCP en attente.** Context Efficiency adapte les principes sûrs de Caveman et Token Savior. Le proxy Caveman et le serveur Token Savior ne sont pas installés. Token Savior requiert Python >=3.11 et plusieurs dépendances ; il faut valider l'indexation, la persistance, la confidentialité et les appels MCP dans un environnement isolé avant activation. Aucun gain de tokens n'est revendiqué.
+**État : skill ajouté et serveur MCP empaqueté, activation désactivée.** Context Efficiency adapte les principes sûrs de Caveman et Token Savior. Le proxy Caveman n'est pas installé. `token-savior-recall==4.24.0` est installé dans une venv isolée du Dockerfile ; le serveur n'est lancé que si `FASTLIFE_TOKEN_SAVIOR_ENABLED=1`. Un smoke test MCP stdio vérifie initialize/list-tools dans le conteneur CI. Il n'a pas encore été exécuté par GitHub Actions. Aucun gain de tokens n'est revendiqué.
 
 ### Phase D — Automatisation n8n
-**État : guide natif ajouté ; serveur en attente.** Le skill n8n Workflows est présent. Le serveur `n8n-mcp` (Node >=22.23.4 ou >=24.22.1 selon la branche upstream consultée) et une instance n8n ne sont pas encore installés/connectés. L'outil ne fournit pas d'hébergement n8n ; aucune offre payante ni instance ne sera créée. L'activation attend un build reproductible et une cible fournie/configurée par l'utilisateur.
+**État : skill et serveur empaquetés, activation désactivée ; instance non connectée.** `n8n-mcp@2.107.0` est installé globalement dans le Dockerfile. Le serveur DSH ne démarre que si `FASTLIFE_N8N_MCP_ENABLED=1`. Sans `N8N_API_URL` et `N8N_API_KEY`, le mode documentation/validation reste disponible ; les opérations sur workflows exigent une instance joignable et des identifiants. Le serveur ne fournit pas l'hébergement n8n. Le smoke test MCP stdio est ajouté à la CI conteneur mais n'a pas encore été exécuté.
 
 ### Phase E — Validation et livraison
 Exécuter tests unitaires, tests d'intégration MCP, tests de permissions, build, Docker et CI. Produire un rapport distinguant : implémenté, tests passés, non testé, déployé. Ouvrir une PR en brouillon vers la branche cible uniquement après revue ; ne jamais fusionner sans autorisation.
@@ -110,5 +110,5 @@ Un test de contrat hors ligne du lanceur/logger a été exécuté dans un enviro
 - Comparaison initiale des rôles : TDD, débogage systématique, revue, vérification, découverte de skills, efficacité de contexte, n8n et tests web existaient déjà ; aucune copie redondante n'est justifiée.
 - Copie de code upstream : aucune.
 - Installation des sept dépôts : aucune.
-- Tests build/CI/MCP : non exécutés dans cet environnement.
-- Déploiement : non effectué.
+- Test shell isolé Gemini : PASS. Tests MCP stdio, build Docker complet et CI GitHub : ajoutés, mais aucun run GitHub Actions visible à ce stade.
+- Test Gemini réel, test navigateur, déploiement et connexion à une instance n8n : non effectués.
