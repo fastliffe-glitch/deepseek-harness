@@ -13,6 +13,15 @@ case "$FASTLIFE_GEMINI_MODEL" in
     ;;
 esac
 
+for arg in "$@"; do
+  case "$arg" in
+    --permission-mode|--permission-mode=*|--approval-policy|--approval-policy=*)
+      echo "[fastlife-gemini] permission flags are fixed to workspace-write + approval ask" >&2
+      exit 2
+      ;;
+  esac
+done
+
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PATCH_FILE="$SCRIPT_DIR/gemini-v2.patch.yml"
 USAGE_LOGGER="$SCRIPT_DIR/usage-log.mjs"
@@ -38,6 +47,6 @@ for arg in "$@"; do
   if [ "$arg" = "--json" ]; then HAS_JSON=1; fi
 done
 if [ "$HAS_JSON" -eq 1 ]; then
-  exec node "$USAGE_LOGGER" --profile headless --patch "$PATCH_FILE" "$@"
+  exec node "$USAGE_LOGGER" --profile headless --patch "$PATCH_FILE" --permission-mode workspace-write --approval-policy ask "$@"
 fi
-exec node "$USAGE_LOGGER" --profile headless --patch "$PATCH_FILE" --json "$@"
+exec node "$USAGE_LOGGER" --profile headless --patch "$PATCH_FILE" --permission-mode workspace-write --approval-policy ask --json "$@"
