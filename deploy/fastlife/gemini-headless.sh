@@ -33,4 +33,11 @@ fi
 
 # JSONL is required because DSH exposes provider-reported token usage on
 # status/step_end. The logger passes every event through unchanged.
+HAS_JSON=0
+for arg in "$@"; do
+  if [ "$arg" = "--json" ]; then HAS_JSON=1; fi
+done
+if [ "$HAS_JSON" -eq 1 ]; then
+  exec node "$USAGE_LOGGER" --profile headless --patch "$PATCH_FILE" "$@"
+fi
 exec node "$USAGE_LOGGER" --profile headless --patch "$PATCH_FILE" --json "$@"
