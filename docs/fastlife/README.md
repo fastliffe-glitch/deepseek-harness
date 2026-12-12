@@ -28,16 +28,42 @@ seul point d'entrée public (voir `docs/user/guide/public-deployments.md` du mot
 | `deploy/fastlife/proxy.mjs` | Passerelle sans dépendance : mot de passe, cookie signé HMAC 30 j, limitation des échecs (10 / 15 min par IP, 200 global), 413 au-delà de 4 Ko, CSP/HSTS/nosniff/DENY, WebSocket, Host préservé, jeton de lancement DSH jamais journalisé, reconnexion automatique après redémarrage du moteur (avec anti-boucle). |
 | `deploy/fastlife/public/` | Identité FASTLIFE, thème sombre, adaptation tactile iPhone et habillage des panneaux natifs Sous-agents / Mission à partir de données réelles. |
 | `deploy/fastlife/skills/` | 18 skills natifs DSH : rôles initiaux + Product Clarifier, TDD, Systematic Debugging, Verification Gate, Code Review, Skill Discovery, Context Efficiency, n8n Workflows et Webapp Testing. Docker copie tout le dossier dans `~/.agents/skills/`. |
-| `deploy/fastlife/fastlife.patch.yml` | Active Agent Teams pour les nouvelles Sessions et enregistre le serveur vidéo MCP facultatif. |
+| `deploy/fastlife/fastlife.patch.yml` | Active Agent Teams et déclare trois serveurs MCP facultatifs : vidéo, Token Savior et n8n-MCP. Les deux derniers sont désactivés par défaut. |
 | `deploy/fastlife/video_mcp/` | Outils ComfyUI authentifiés (vidéo, avatars, lip-sync, séries) ; serveur désactivé tant que le worker n'est pas configuré. |
 | `deploy/fastlife/start.sh` | Connexion GitHub facultative, sondes sandbox, chargement du patch FASTLIFE et démarrage de `dsh web`. |
-| `Dockerfile.fastlife` | node:24, git, gh, bubblewrap ; build du moteur ; utilisateur non root (uid 10001). |
+| `Dockerfile.fastlife` | node:24, git, gh, bubblewrap ; build du moteur ; runtimes Token Savior et n8n-MCP installés mais désactivés par défaut ; utilisateur non root (uid 10001). |
 | `render.yaml` | Blueprint Render (plan free). |
 | `.env.example` | Liste des variables, sans aucune valeur réelle. |
 | `.github/workflows/fastlife-ci.yml` | Tests passerelle, build + typecheck, tests unitaires du moteur (4 shards), image Docker + tests du conteneur réel. |
 | `docs/fastlife/DEVELOPER_INTELLIGENCE_AUDIT.md` | Audit des sept dépôts, compatibilité DSH, risques et étapes d'intégration. |
 | `docs/fastlife/UPSTREAM_MANIFEST.md` | SHAs upstream, licences, chemins examinés et état réel de chaque intégration. |
 | `docs/fastlife/GEMINI_V2_READINESS.md` | État de Gemini V2, logger d'usage et validations restantes. |
+
+## Developer Intelligence
+
+La branche `fastlife-code-developer-intelligence` ajoute neuf skills DSH natifs pour
+la clarification, le TDD, le débogage systématique, la revue, la vérification,
+la découverte de skills, l'efficacité du contexte, les tests web et n8n.
+
+Deux serveurs MCP sont inclus dans l'image, mais **désactivés par défaut** :
+
+- **Token Savior** : activation avec `FASTLIFE_TOKEN_SAVIOR_ENABLED=1`. Il accède aux
+  racines de travail FASTLIFE via `WORKSPACE_ROOTS`. Les hooks Bash et réécritures
+  de commandes ne sont pas activés par cette intégration.
+- **n8n-MCP** : activation avec `FASTLIFE_N8N_MCP_ENABLED=1`. Sans `N8N_API_URL`
+  et `N8N_API_KEY`, seuls les outils de documentation/validation sont disponibles.
+  Une instance n8n distincte reste nécessaire pour créer, modifier ou exécuter des
+  workflows. Le serveur MCP ne fournit pas d'hébergement n8n.
+
+Les serveurs MCP ne sont pas démarrés tant que leurs variables d'activation ne sont
+pas définies. Les opérations de modification, exécution de workflows, gestion de
+credentials et déploiement doivent rester soumises à approbation. Le test de
+conteneur CI tente un vrai handshake MCP stdio et vérifie la liste d'outils ;
+tant que GitHub Actions n'a pas exécuté ce job, cette validation reste en attente.
+
+Voir `DEVELOPER_INTELLIGENCE_AUDIT.md`, `UPSTREAM_MANIFEST.md` et
+`GEMINI_V2_READINESS.md` pour les licences, SHAs, dépendances et validations
+restantes.
 
 ## Fonctionnalités du moteur (réelles, non simulées)
 
