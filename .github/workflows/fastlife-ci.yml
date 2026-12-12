@@ -39,6 +39,7 @@ jobs:
           sh -n deploy/fastlife/start.sh
           sh -n deploy/fastlife/gemini-headless.sh
           sh -n deploy/fastlife/gemini-headless.test.sh
+          node --check deploy/fastlife/usage-log.mjs
           sh deploy/fastlife/gemini-headless.test.sh
           bash -n deploy/fastlife/ci/container-tests.sh
           bash -n deploy/fastlife/ci/resource-fit.sh
