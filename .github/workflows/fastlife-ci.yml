@@ -1,9 +1,10 @@
 name: FASTLIFE CODE CI
 
-# Runs only for the fastlife-code branch. Never pushes anything (contents: read).
+# Runs only for the fastlife-code-v4 branch. Never pushes anything (contents: read).
+# The fastlife-code branch keeps its own copy of this file and is untouched.
 on:
   push:
-    branches: [fastlife-code]
+    branches: [fastlife-code-v4]
   workflow_dispatch:
 
 permissions:
