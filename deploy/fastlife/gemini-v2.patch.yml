@@ -1,0 +1,20 @@
+# FASTLIFE Gemini V2 overlay for the native DSH headless profile.
+# The caller must set GEMINI_API_KEY and FASTLIFE_GEMINI_MODEL in the server
+# environment. This overlay selects Gemini only for this invocation; it does
+# not change FASTLIFE's normal web/default provider.
+- id: llm-pi-ai
+  config:
+    providers:
+      google:
+        apiKeyEnv: GEMINI_API_KEY
+        retryPolicy:
+          mode: normal
+          maxRetries: 2
+
+- id: agent-loop
+  config:
+    agents:
+      - id: main
+        provider: google
+        model: !!js process.env.FASTLIFE_GEMINI_MODEL
+        cwd: !!js process.cwd()
