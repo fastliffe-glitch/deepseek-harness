@@ -52,7 +52,7 @@ Le premier test de contrat shell isolé a réussi. Le nouveau test incluant le j
 - Une clé factice est masquée dans tous les logs.
 - Les retries respectent le nombre configuré et ne deviennent jamais illimités par défaut.
 - Le lanceur transmet correctement les arguments et propage les codes de sortie DSH.
-- Le mode lecture seule refuse réellement toute écriture.
+- Le lanceur conserve `workspace-write` + `approval-policy ask` et refuse toute tentative de les remplacer par des flags d'appel.
 - Le logger n'enregistre aucun prompt, argument d'outil, résultat d'outil ou secret.
 
 ### Tests nécessitant une clé réelle
@@ -69,7 +69,7 @@ Ces tests réseau restent « non exécutés » tant qu'une clé de test n'est pa
 - Aucun abonnement, quota, clé, service ou GPU n'est créé automatiquement.
 - La disponibilité d'un niveau gratuit dépend du compte/projet Google, du modèle et des conditions tarifaires du moment ; elle n'est pas garantie par ce dépôt.
 - Ajouter des limites de taille, de durée, de concurrence et de retries.
-- Afficher clairement le fournisseur, le modèle, l'état de connexion et les données de consommation réellement disponibles.
+- Afficher clairement le fournisseur, le modèle, l'état de connexion et les données de consommation réellement disponibles. Le logger ne calcule aucun coût monétaire et ne prétend pas connaître le tarif effectif du compte.
 - L'exécution de code reste soumise au sandbox et aux approbations DSH ; la sélection de Gemini ne doit pas élargir les permissions.
 
 ## Critère de sortie
