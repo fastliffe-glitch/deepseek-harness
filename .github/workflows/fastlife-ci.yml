@@ -40,6 +40,7 @@ jobs:
           sh -n deploy/fastlife/gemini-headless.sh
           sh -n deploy/fastlife/gemini-headless.test.sh
           node --check deploy/fastlife/usage-log.mjs
+          python3 -m py_compile deploy/fastlife/ci/mcp-smoke.py
           sh deploy/fastlife/gemini-headless.test.sh
           bash -n deploy/fastlife/ci/container-tests.sh
           bash -n deploy/fastlife/ci/resource-fit.sh
