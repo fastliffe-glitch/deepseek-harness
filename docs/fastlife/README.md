@@ -34,7 +34,10 @@ seul point d'entrée public (voir `docs/user/guide/public-deployments.md` du mot
 | `Dockerfile.fastlife` | node:24, git, gh, bubblewrap ; build du moteur ; utilisateur non root (uid 10001). |
 | `render.yaml` | Blueprint Render (plan free). |
 | `.env.example` | Liste des variables, sans aucune valeur réelle. |
-| `.github/workflows/fastlife-ci.yml` | Tests passerelle, build + typecheck, tests unitaires du moteur (4 shards), image Docker + tests du conteneur réel. |\n| `docs/fastlife/DEVELOPER_INTELLIGENCE_AUDIT.md` | Audit des sept dépôts demandés : licences, apports, compatibilité DSH, risques et ordre d'intégration. |\n| `docs/fastlife/GEMINI_V2_READINESS.md` | État vérifié du fournisseur Google/pi-ai existant et critères de livraison Gemini V2. |
+| `.github/workflows/fastlife-ci.yml` | Tests passerelle, build + typecheck, tests unitaires du moteur (4 shards), image Docker + tests du conteneur réel. |
+| `docs/fastlife/DEVELOPER_INTELLIGENCE_AUDIT.md` | Audit des sept dépôts, compatibilité DSH, risques et étapes d'intégration. |
+| `docs/fastlife/UPSTREAM_MANIFEST.md` | SHAs upstream, licences, chemins examinés et état réel de chaque intégration. |
+| `docs/fastlife/GEMINI_V2_READINESS.md` | État de Gemini V2, logger d'usage et validations restantes. |
 
 ## Fonctionnalités du moteur (réelles, non simulées)
 
