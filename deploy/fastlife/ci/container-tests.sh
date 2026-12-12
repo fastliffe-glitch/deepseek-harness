@@ -79,7 +79,7 @@ if docker logs fl 2>&1 | grep -qF "$PW"; then ko "password leaked in logs"; else
 
 # 6. engine environment
 SK=$(docker exec fl sh -c 'ls /home/fastlife/.agents/skills | grep -c ^fastlife-')
-chk "9 FASTLIFE skills installed for DSH" "$SK" 9
+chk "18 FASTLIFE skills installed for DSH" "$SK" 18
 for s in fastlife-orchestrator fastlife-ui fastlife-video; do
   if docker exec fl test -f "/home/fastlife/.agents/skills/$s/SKILL.md"; then ok "$s skill installed"; else ko "$s skill missing"; fi
 done
@@ -87,6 +87,10 @@ VIDEO_MANIFEST=$(docker exec fl sh -c 'test -s /data/workspaces/video-workflows/
 chk "video workflow manifest seeded" "$VIDEO_MANIFEST" yes
 VIDEO_MCP=$(docker exec fl sh -c '/opt/fastlife-video/.venv/bin/python -c "from mcp.server.fastmcp import FastMCP" >/dev/null 2>&1 && echo yes || echo no')
 chk "video MCP runtime importable" "$VIDEO_MCP" yes
+TOKEN_SAVIOR=$(docker exec fl sh -c 'test -x /opt/fastlife-token-savior/.venv/bin/token-savior && echo yes || echo no')
+chk "Token Savior MCP runtime installed" "$TOKEN_SAVIOR" yes
+N8N_MCP=$(docker exec fl sh -c 'command -v n8n-mcp >/dev/null 2>&1 && echo yes || echo no')
+chk "n8n-MCP runtime installed" "$N8N_MCP" yes
 for t in git gh bwrap; do if docker exec fl sh -c "command -v $t" >/dev/null; then ok "$t present in image"; else ko "$t missing"; fi; done
 SANDBOX_LINE="$(docker logs fl 2>&1 | grep 'sandbox probe' | head -1)"
 echo "INFO: $SANDBOX_LINE"
