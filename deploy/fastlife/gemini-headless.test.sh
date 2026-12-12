@@ -28,6 +28,9 @@ fi
 if env GEMINI_API_KEY=dummy FASTLIFE_GEMINI_MODEL='../bad' PATH="$TMP/bin:$PATH" sh "$RUNNER" "hello" >/dev/null 2>&1; then
   echo "expected invalid model to fail" >&2; exit 1
 fi
+if env GEMINI_API_KEY=dummy FASTLIFE_GEMINI_MODEL=gemini-test PATH="$TMP/bin:$PATH" sh "$RUNNER" --approval-policy never "hello" >/dev/null 2>&1; then
+  echo "expected unsafe approval override to fail" >&2; exit 1
+fi
 
 # The launcher passes options/task as distinct arguments and preserves DSH's exit code.
 CAPTURE="$TMP/args"
@@ -43,7 +46,7 @@ set -e
 
 EXPECTED="$TMP/expected"
 printf '%s\n' --profile headless --patch "$ROOT/deploy/fastlife/gemini-v2.patch.yml" \
-  --json --session-id "session test" "build the app" > "$EXPECTED"
+  --permission-mode workspace-write --approval-policy ask --json --session-id "session test" "build the app" > "$EXPECTED"
 cmp "$EXPECTED" "$CAPTURE"
 printf '%s\n' '{"type":"session","sessionId":"session-test"}' '{"type":"status","phase":"step_end","usage":{"inputTokens":7,"outputTokens":3,"cacheReadTokens":2}}' > "$EXPECTED"
 cmp "$EXPECTED" "$OUT"
