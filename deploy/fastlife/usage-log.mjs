@@ -5,11 +5,13 @@
  * to FASTLIFE_USAGE_LOG.
  */
 import { spawn } from 'node:child_process'
-import { appendFile } from 'node:fs/promises'
+import { appendFile, mkdir } from 'node:fs/promises'
+import { dirname } from 'node:path'
 import { createInterface } from 'node:readline'
 
 const args = process.argv.slice(2)
 const child = spawn('dsh', args, { stdio: ['inherit', 'pipe', 'inherit'] })
+let spawnFailed = false
 let buffer = ''
 let sessionId
 let inputTokens = 0
