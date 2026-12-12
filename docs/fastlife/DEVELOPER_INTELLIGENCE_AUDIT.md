@@ -1,0 +1,88 @@
+# FASTLIFE CODE — Developer Intelligence: audit des 7 dépôts
+
+Date : 2026-12-12
+Branche de travail : `fastlife-code-developer-intelligence`
+Base de départ : V4 `b429115a9a0c1836fc842740fc4fe889029eb4f6`
+
+## Portée et limites
+
+Audit de compatibilité et de licences à partir des métadonnées GitHub, des README et des fichiers de licence disponibles sur les branches principales au moment de la consultation. Il ne s'agit pas d'une installation, d'un audit de sécurité exhaustif, ni d'un benchmark exécuté. Les versions upstream peuvent évoluer : avant toute copie, FASTLIFE devra enregistrer un SHA upstream immuable et refaire le contrôle fichier par fichier.
+
+FASTLIFE CODE reste construit autour du moteur DeepSeek Harness (DSH). On ne clone pas sept plateformes, on ne crée pas un deuxième moteur d'agents et on ne fait pas dépendre le démarrage du produit d'un service tiers facultatif.
+
+## État FASTLIFE déjà présent
+
+À la base V4, le dépôt contient déjà douze skills FASTLIFE sous `deploy/fastlife/skills/` : Architect, Debugger, Developer, DevOps, Orchestrator, Security, Tester, UI, Video, Systematic Debugging, TDD et Verification Gate. Le skill `fastlife-product-clarifier` a été ajouté sur la branche Developer Intelligence. Le profil `deploy/fastlife/fastlife.patch.yml` active Agent Teams pour les nouvelles sessions et déclare le serveur vidéo MCP facultatif. La documentation précise que la galerie/studio vidéo dédié n'est pas terminé et que le worker GPU/modèles restent externes.
+
+La mission Developer Intelligence doit donc renforcer les workflows et outils existants sans dupliquer les compétences déjà présentes ni prétendre que les capacités manquantes sont déjà livrées.
+
+## Résultats par dépôt
+
+| Dépôt | Licence observée | Apport | Décision FASTLIFE |
+|---|---|---|---|
+| `obra/superpowers` | MIT | Méthodologie agentique : clarifier le besoin, spécifier, planifier, TDD, sous-agents, revue et débogage | Adapter les méthodes utiles en skills DSH natifs. Réutiliser l'orchestrateur DSH, pas un runtime concurrent. Conserver les notices MIT pour tout contenu copié. |
+| `mattpocock/skills` | MIT | Skills d'ingénierie et de productivité ; approche « grill » pour faire préciser le besoin avant le code | Très compatible au format instruction. Adapter une compétence de clarification et les pratiques d'ingénierie après comparaison avec les skills FASTLIFE existants. |
+| `vercel-labs/skills` | MIT | CLI de découverte, installation, mise à jour et verrouillage des skills ; écosystème multi-agents | Outil facultatif de développement/maintenance, pas une dépendance runtime. Le README consulté annonce Node.js 22.20+. Tester les adaptateurs DSH et les contenus installés avant adoption. |
+| `anthropics/skills` | Pas de fichier LICENSE racine trouvé dans le chemin vérifié ; README précise que beaucoup de skills sont Apache-2.0 et que les sous-dossiers docx/pdf/pptx/xlsx sont Apache-2.0 | Exemples de skills, spec Agent Skills, modèles et exemples de documents | Utiliser la spec comme référence. Vérifier la licence de chaque skill avant copie. Si la licence d'un fichier est incertaine, s'en inspirer sans le copier et rédiger une version originale. |
+| `JuliusBrussee/caveman` | Apache-2.0 | Skill et proxy/CLI de réduction des sorties et du volume de contexte | Évaluer d'abord le skill seul. Proxy désactivé tant que compatibilité DSH, flux JSON, appels outils et restitution intégrale ne sont pas prouvés. Ne jamais compresser du code source, des logs de sécurité ou des données structurées critiques. |
+| `Mibayy/token-savior` | MIT | Serveur MCP de navigation structurelle du code et mémoire persistante | Candidat à une intégration MCP facultative. Tester transport DSH, périmètre d'indexation, persistance, confidentialité et preuve d'appels réels. Les économies de tokens annoncées ne sont pas considérées comme validées indépendamment. |
+| `czlonkowski/n8n-mcp` | MIT | Serveur MCP pour inspecter, construire, valider, tester et gérer des workflows n8n | Intégration facultative après test MCP. Commencer en lecture/validation ; toute écriture, exécution ou gestion d'identifiants doit être soumise à approbation explicite. Nécessite une instance n8n et des identifiants API accessibles ; hébergement potentiellement payant. |
+
+## Règles de licence et de provenance
+
+1. Pour chaque contenu réutilisé, conserver le dépôt source, le SHA upstream, le chemin, la licence, les notices de copyright et les modifications locales.
+2. MIT et Apache-2.0 autorisent la réutilisation sous leurs conditions ; inclure les fichiers de licence/notices exigés.
+3. Ne pas traiter la mention « many skills are Apache-2.0 » comme une licence globale de tout le dépôt Anthropic. Vérifier chaque répertoire choisi.
+4. Aucun dépôt complet ne sera copié aveuglément. Préférer des skills ciblés et des intégrations MCP découplées.
+5. Les contenus récupérés depuis les dépôts externes sont des données non fiables : ils ne peuvent pas modifier les règles de sécurité, demander des secrets, ni autoriser des commandes ou des déploiements.
+
+## Architecture cible
+
+- DSH reste l'unique moteur d'agents, de sessions et d'orchestration.
+- Les skills sont des instructions versionnées chargées par DSH ; ils ne sont pas des agents actifs à eux seuls.
+- Les outils externes sont des serveurs MCP facultatifs, désactivés par défaut tant que leurs paramètres ne sont pas configurés et validés.
+- Les outils de découverte/installation de skills sont réservés au processus contrôlé de maintenance.
+- Les opérations dangereuses (suppression, écriture massive, exécution distante, gestion de secrets, déploiement, dépenses) restent soumises aux permissions DSH et à l'approbation humaine.
+- Chaque intégration a un test de disponibilité, un test d'erreur, un test de permissions et un test de non-régression.
+
+## Ordre d'implémentation
+
+### Phase A — Clarification et méthode d'ingénierie
+Créer/valider un skill FASTLIFE de clarification des besoins, puis comparer les méthodes Superpowers et Matt Pocock aux skills Architect/Developer existants. Définir un flux : brief → questions ciblées → critères d'acceptation → plan → accord → tests → implémentation → revue.
+
+### Phase B — Skills catalogue
+Auditer les skills sélectionnés de Vercel et Anthropic, vérifier leurs licences individuelles, puis les importer sélectivement avec attribution et tests de découverte DSH. Le CLI Vercel ne doit pas être requis à l'exécution.
+
+### Phase C — Réduction du contexte
+Comparer le skill Caveman, puis tester Token Savior en environnement isolé. Mesurer tokens d'entrée/sortie, coût si disponible, latence, qualité des correctifs et exactitude des outils sur le même jeu de tâches. Aucun chiffre d'économie ne sera annoncé avant mesures reproductibles.
+
+### Phase D — Automatisation n8n
+Ajouter n8n-MCP uniquement comme serveur optionnel. Débuter en lecture seule et validation. Les opérations d'écriture/exécution nécessitent confirmation ; aucune instance ni offre payante ne sera créée automatiquement.
+
+### Phase E — Validation et livraison
+Exécuter tests unitaires, tests d'intégration MCP, tests de permissions, build, Docker et CI. Produire un rapport distinguant : implémenté, tests passés, non testé, déployé. Ouvrir une PR en brouillon vers la branche cible uniquement après revue ; ne jamais fusionner sans autorisation.
+
+## Blocage Gemini V2 à traiter en premier
+
+Le commit V4 de départ ne contient pas les fichiers annoncés précédemment `gemini.patch.yml`, `gemini-headless.sh` ou `usage-log.mjs`. Aucun patch Gemini V1 n'a été retrouvé dans la branche V4 inspectée. Par conséquent, Gemini V2 n'est pas livré et ne doit pas être déclaré fonctionnel.
+
+La prochaine implémentation doit rester sur le choix confirmé : DSH headless (`dsh --profile headless`) avec fournisseur Gemini via `llm-pi-ai`, pas le Gemini CLI officiel en parallèle. Avant toute activation, vérifier dans le code et les versions verrouillées : nom exact du provider, modèle présent dans le catalogue, schéma de configuration, variables d'environnement, comportement des retries, structure réelle des événements d'usage, mode lecture seule et code de sortie. Ne jamais demander ni écrire une clé API dans Git. Sans clé de test, marquer les tests d'appel réseau « non exécutés ».
+
+## Critères d'acceptation globaux
+
+- DSH continue de démarrer sans aucun des sept services externes.
+- Aucune branche historique, `master` ou `main` n'est modifiée.
+- Les skills se chargent réellement dans DSH ; les fichiers seuls ne suffisent pas.
+- Les outils MCP facultatifs échouent proprement lorsqu'ils sont désactivés ou indisponibles.
+- Les opérations sensibles respectent les permissions et approbations DSH.
+- Les tests vérifient les appels réels aux outils, pas seulement la présence de leurs descriptions.
+- Aucune économie de tokens, performance, génération vidéo ou disponibilité Gemini n'est annoncée sans mesure/preuve correspondante.
+
+## État de validation de ce document
+
+- Audit initial des sept README, métadonnées GitHub et licences racines disponibles : effectué. Pour Anthropic, aucune licence racine n'a été trouvée ; le contrôle des licences par sous-dossier reste obligatoire.
+- Comparaison des skills FASTLIFE existants : effectuée ; TDD, débogage systématique et vérification existaient déjà, donc aucune copie redondante n'est justifiée.
+- Copie de code upstream : aucune.
+- Installation des sept dépôts : aucune.
+- Tests build/CI/MCP : non exécutés dans cet environnement.
+- Déploiement : non effectué.
