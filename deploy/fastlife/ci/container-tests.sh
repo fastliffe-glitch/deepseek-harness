@@ -91,6 +91,7 @@ TOKEN_SAVIOR=$(docker exec fl sh -c 'test -x /opt/fastlife-token-savior/.venv/bi
 chk "Token Savior MCP runtime installed" "$TOKEN_SAVIOR" yes
 N8N_MCP=$(docker exec fl sh -c 'command -v n8n-mcp >/dev/null 2>&1 && echo yes || echo no')
 chk "n8n-MCP runtime installed" "$N8N_MCP" yes
+docker exec fl /opt/fastlife-token-savior/.venv/bin/python /app/deploy/fastlife/ci/mcp-smoke.py && ok "Token Savior and n8n-MCP initialize over real MCP stdio" || ko "optional MCP stdio smoke test failed"
 for t in git gh bwrap; do if docker exec fl sh -c "command -v $t" >/dev/null; then ok "$t present in image"; else ko "$t missing"; fi; done
 SANDBOX_LINE="$(docker logs fl 2>&1 | grep 'sandbox probe' | head -1)"
 echo "INFO: $SANDBOX_LINE"
