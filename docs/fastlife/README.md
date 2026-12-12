@@ -27,7 +27,7 @@ seul point d'entrée public (voir `docs/user/guide/public-deployments.md` du mot
 |---|---|
 | `deploy/fastlife/proxy.mjs` | Passerelle sans dépendance : mot de passe, cookie signé HMAC 30 j, limitation des échecs (10 / 15 min par IP, 200 global), 413 au-delà de 4 Ko, CSP/HSTS/nosniff/DENY, WebSocket, Host préservé, jeton de lancement DSH jamais journalisé, reconnexion automatique après redémarrage du moteur (avec anti-boucle). |
 | `deploy/fastlife/public/` | Identité FASTLIFE, thème sombre, adaptation tactile iPhone et habillage des panneaux natifs Sous-agents / Mission à partir de données réelles. |
-| `deploy/fastlife/skills/` | 10 skills natifs DSH : Product Clarifier, Architect, Developer, Debugger, Tester, Security, DevOps, Orchestrator, UI et Video. |
+| `deploy/fastlife/skills/` | 18 skills natifs DSH : rôles initiaux + Product Clarifier, TDD, Systematic Debugging, Verification Gate, Code Review, Skill Discovery, Context Efficiency, n8n Workflows et Webapp Testing. Docker copie tout le dossier dans `~/.agents/skills/`. |
 | `deploy/fastlife/fastlife.patch.yml` | Active Agent Teams pour les nouvelles Sessions et enregistre le serveur vidéo MCP facultatif. |
 | `deploy/fastlife/video_mcp/` | Outils ComfyUI authentifiés (vidéo, avatars, lip-sync, séries) ; serveur désactivé tant que le worker n'est pas configuré. |
 | `deploy/fastlife/start.sh` | Connexion GitHub facultative, sondes sandbox, chargement du patch FASTLIFE et démarrage de `dsh web`. |
