@@ -1,0 +1,11 @@
+# Optional Web overlay. Both plugins are supplied by the base bundle.
+- id: llm-pi-ai
+  config:
+    providers:
+      openai:
+        apiKeyEnv: OPENAI_API_KEY
+
+- id: agent-default-model
+  config:
+    provider: openai
+    model: !!js process.env.FASTLIFE_OPENAI_MODEL

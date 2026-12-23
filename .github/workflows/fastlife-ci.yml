@@ -44,12 +44,6 @@ jobs:
           sh deploy/fastlife/gemini-headless.test.sh
           bash -n deploy/fastlife/ci/container-tests.sh
           bash -n deploy/fastlife/ci/resource-fit.sh
-      - name: Video MCP unit tests
-        run: |
-          python3 -m venv .venv-video-test
-          .venv-video-test/bin/pip install --disable-pip-version-check requests
-          .venv-video-test/bin/python -m unittest discover -s deploy/fastlife/video_mcp/tests -v
-          .venv-video-test/bin/python -m py_compile deploy/fastlife/video_mcp/server.py deploy/fastlife/video_mcp/video_tools.py
 
   deploy-config:
     name: Deploy config (Northflank) + secret scan
@@ -102,9 +96,14 @@ jobs:
           node --import tsx/esm apps/cli/src/bin.ts web --patch deploy/fastlife/fastlife.patch.yml --dump-config > fastlife-profile.yml
           grep -q 'defaultEnabled: true' fastlife-profile.yml
           grep -q 'maxTasks: 256' fastlife-profile.yml
-          FASTLIFE_TOKEN_SAVIOR_ENABLED=1 FASTLIFE_N8N_MCP_ENABLED=1 node --import tsx/esm apps/cli/src/bin.ts web --patch deploy/fastlife/fastlife.patch.yml --dump-config > fastlife-devint-profile.yml
+          FASTLIFE_TOKEN_SAVIOR_ENABLED=1 node --import tsx/esm apps/cli/src/bin.ts web --patch deploy/fastlife/fastlife.patch.yml --dump-config > fastlife-devint-profile.yml
           grep -q 'fastlife-token-savior' fastlife-devint-profile.yml
-          grep -q 'fastlife-n8n' fastlife-devint-profile.yml
+      - name: Check optional OpenAI defaults offline
+        run: |
+          FASTLIFE_OPENAI_MODEL=gpt-test OPENAI_API_KEY=dummy node --import tsx/esm apps/cli/src/bin.ts web --patch deploy/fastlife/fastlife.patch.yml --patch deploy/fastlife/openai.patch.yml --dump-config > openai-profile.yml
+          grep -q 'provider: openai' openai-profile.yml
+          grep -q 'model: gpt-test' openai-profile.yml
+          grep -q 'apiKeyEnv: OPENAI_API_KEY' openai-profile.yml
       - name: Validate Gemini V2 headless profile composition (no network call)
         run: |
           FASTLIFE_GEMINI_MODEL=gemini-test GEMINI_API_KEY=dummy \

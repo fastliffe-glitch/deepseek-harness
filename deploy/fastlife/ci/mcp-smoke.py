@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Offline MCP stdio smoke tests for the optional FASTLIFE integrations."""
+"""Offline MCP stdio smoke tests for Token Savior."""
 from __future__ import annotations
 
 import asyncio
-import os
 import sys
 import tempfile
 from pathlib import Path
@@ -16,7 +15,7 @@ async def inspect_server(name: str, command: str, args: list[str], env: dict[str
     params = StdioServerParameters(
         command=command,
         args=args,
-        env={**os.environ, **env},
+        env=env,
     )
     async with stdio_client(params, errlog=sys.stderr) as (read_stream, write_stream):
         async with ClientSession(read_stream, write_stream) as session:
@@ -37,16 +36,6 @@ async def main() -> None:
             {
                 "WORKSPACE_ROOTS": workspace,
                 "TOKEN_SAVIOR_PROFILE": "optimized",
-            },
-        )
-        await inspect_server(
-            "n8n-MCP documentation mode",
-            "/usr/local/bin/n8n-mcp",
-            [],
-            {
-                "MCP_MODE": "stdio",
-                "LOG_LEVEL": "error",
-                "DISABLE_CONSOLE_OUTPUT": "true",
             },
         )
 

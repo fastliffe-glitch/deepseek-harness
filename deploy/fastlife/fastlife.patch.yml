@@ -5,27 +5,7 @@
     maxTasks: 256
     defaultEnabled: true
 
-- insert:
-    - id: mcp-server-fastlife-video
-      name: '@deepseek-ai/dsh-mcp-manager/server'
-      disabled: !!js "!(process.env.ARTEX_VIDEO_WORKER_URL && process.env.ARTEX_VIDEO_WORKER_TOKEN)"
-      config:
-        serverName: fastlife-video
-        transport: stdio
-        command: /opt/fastlife-video/.venv/bin/python
-        args:
-          - /app/deploy/fastlife/video_mcp/server.py
-        cwd: !!js "process.env.FASTLIFE_WORKSPACES || '/data/workspaces'"
-        env:
-          ARTEX_WORKSPACE: !!js "process.env.FASTLIFE_WORKSPACES || '/data/workspaces'"
-          ARTEX_VIDEO_WORKER_URL: !!js "process.env.ARTEX_VIDEO_WORKER_URL || ''"
-          ARTEX_VIDEO_WORKER_TOKEN: !!js "process.env.ARTEX_VIDEO_WORKER_TOKEN || ''"
-        toolLoading: on-demand
-        startupTimeoutMs: 30000
-        toolCallTimeoutMs: 120000
-
-# Optional Developer Intelligence MCP servers. Both are installed in the image,
-# but remain disabled unless an operator explicitly enables them.
+# Token Savior is opt-in.
 - insert:
     - id: mcp-server-fastlife-token-savior
       name: '@deepseek-ai/dsh-mcp-manager/server'
@@ -41,24 +21,4 @@
           TOKEN_SAVIOR_PROFILE: optimized
         toolLoading: on-demand
         startupTimeoutMs: 60000
-        toolCallTimeoutMs: 120000
-
-    - id: mcp-server-fastlife-n8n
-      name: '@deepseek-ai/dsh-mcp-manager/server'
-      disabled: !!js "process.env.FASTLIFE_N8N_MCP_ENABLED !== '1'"
-      config:
-        serverName: fastlife-n8n
-        transport: stdio
-        command: /usr/local/bin/n8n-mcp
-        args: []
-        cwd: !!js "process.env.FASTLIFE_WORKSPACES || '/data/workspaces'"
-        env:
-          MCP_MODE: stdio
-          LOG_LEVEL: error
-          DISABLE_CONSOLE_OUTPUT: 'true'
-          N8N_API_URL: !!js "process.env.N8N_API_URL || ''"
-          N8N_API_KEY: !!js "process.env.N8N_API_KEY || ''"
-          N8N_MCP_ACCESS_TOKEN: !!js "process.env.N8N_MCP_ACCESS_TOKEN || ''"
-        toolLoading: on-demand
-        startupTimeoutMs: 120000
         toolCallTimeoutMs: 120000

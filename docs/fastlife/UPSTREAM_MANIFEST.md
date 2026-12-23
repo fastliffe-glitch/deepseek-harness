@@ -10,7 +10,6 @@ Review date: 2026-12-12. Upstream refs below are immutable commit SHAs observed 
 | anthropics/skills | `c82f95bc9d46711013adb11f692bcd915f559ce0` | Per-skill licensing; `skills/webapp-testing/LICENSE.txt` is Apache-2.0 | `skills/webapp-testing/SKILL.md`, `skills/webapp-testing/LICENSE.txt` | Web-app test procedure adapted to native DSH; browser automation is only claimed when an actual browser tool/framework is installed. No repository-wide license assumption. |
 | JuliusBrussee/caveman | `c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97` | Apache-2.0 root license (repository also contains separately licensed components) | `skills/caveman-compress/SKILL.md`, `skills/caveman-evidence-review/SKILL.md` | Safe context-efficiency principles adapted. Upstream compression sends document text to a configured model provider; FASTLIFE forbids sending project data for compression without explicit approval. No proxy/binaries copied. |
 | Mibayy/token-savior | `9d407c5827e7ad3ffdd76f2bd939ff972e2d2e12` | MIT | `README.md`, `pyproject.toml` | MCP server is a candidate, not installed. `token-savior-recall 4.24.0` requires Python >=3.11 and dependencies including MCP, PyYAML, tree-sitter language grammars, and watchfiles. No claimed token savings: upstream README itself labels headline results unverified and describes a withdrawn benchmark flaw. |
-| czlonkowski/n8n-mcp | `e3e70ba11af4621674179a659451806da9801739` | MIT | `README.md`, `package.json`, `docs/CLAUDE_CODE_SETUP.md`, `data/skills/n8n-workflow-patterns/SKILL.md` | n8n workflow design skill adapted. Server package `n8n-mcp 2.107.0` requires Node `^22.23.4 || ^24.22.1 || >=26.12.1`; API management needs an n8n instance and API key. Server and target instance are not connected. |
 
 ## Adaptation and license note
 
@@ -22,8 +21,7 @@ FASTLIFE skill files were written as original, concise instructions for DSH and 
 - Skills CLI: not installed; discovery procedure adapted.
 - Caveman runtime/proxy: not installed; only safe principles adapted.
 - Token Savior MCP: packaged in a dedicated Docker Python venv; disabled by default. MCP stdio smoke test is in container CI but has not run.
-- n8n-MCP: packaged globally in Docker; disabled by default. Documentation/validation mode can run without an n8n instance; management tools require a user-configured instance and API key.
 - Browser testing: skill added; no browser framework was installed by this change.
 - Gemini V2: DSH-native provider profile, headless launcher, and usage logger added; offline contract tests are in CI, but no GitHub Actions run, live Gemini request, or deployment is yet confirmed.
 
-No upstream repository was cloned wholesale, no paid account or n8n instance was created, and no secret was added to the repository.
+No upstream repository was cloned wholesale, no paid account was created, and no secret was added to the repository.

@@ -27,39 +27,34 @@ seul point d'entrée public (voir `docs/user/guide/public-deployments.md` du mot
 |---|---|
 | `deploy/fastlife/proxy.mjs` | Passerelle sans dépendance : mot de passe, cookie signé HMAC 30 j, limitation des échecs (10 / 15 min par IP, 200 global), 413 au-delà de 4 Ko, CSP/HSTS/nosniff/DENY, WebSocket, Host préservé, jeton de lancement DSH jamais journalisé, reconnexion automatique après redémarrage du moteur (avec anti-boucle). |
 | `deploy/fastlife/public/` | Identité FASTLIFE, thème sombre, adaptation tactile iPhone et habillage des panneaux natifs Sous-agents / Mission à partir de données réelles. |
-| `deploy/fastlife/skills/` | 18 skills natifs DSH : rôles initiaux + Product Clarifier, TDD, Systematic Debugging, Verification Gate, Code Review, Skill Discovery, Context Efficiency, n8n Workflows et Webapp Testing. Docker copie tout le dossier dans `~/.agents/skills/`. |
-| `deploy/fastlife/fastlife.patch.yml` | Active Agent Teams et déclare trois serveurs MCP facultatifs : vidéo, Token Savior et n8n-MCP. Les deux derniers sont désactivés par défaut. |
-| `deploy/fastlife/video_mcp/` | Outils ComfyUI authentifiés (vidéo, avatars, lip-sync, séries) ; serveur désactivé tant que le worker n'est pas configuré. |
+| `deploy/fastlife/skills/` | 16 skills natifs DSH : rôles initiaux + Product Clarifier, TDD, Systematic Debugging, Verification Gate, Code Review, Skill Discovery, Context Efficiency, Webapp Testing. Docker copie tout le dossier dans `~/.agents/skills/`. |
+| `deploy/fastlife/fastlife.patch.yml` | Active Agent Teams et déclare Token Savior, désactivé par défaut. |
 | `deploy/fastlife/start.sh` | Connexion GitHub facultative, sondes sandbox, chargement du patch FASTLIFE et démarrage de `dsh web`. |
-| `Dockerfile.fastlife` | node:24, git, gh, bubblewrap ; build du moteur ; runtimes Token Savior et n8n-MCP installés mais désactivés par défaut ; utilisateur non root (uid 10001). |
+| `Dockerfile.fastlife` | node:24, git, gh, bubblewrap ; build du moteur ; Token Savior installé et désactivé par défaut ; utilisateur non root (uid 10001). |
 | `render.yaml` | Blueprint Render (plan free). |
 | `.env.example` | Liste des variables, sans aucune valeur réelle. |
 | `.github/workflows/fastlife-ci.yml` | Tests passerelle, build + typecheck, tests unitaires du moteur (4 shards), image Docker + tests du conteneur réel. |
-| `docs/fastlife/DEVELOPER_INTELLIGENCE_AUDIT.md` | Audit des sept dépôts, compatibilité DSH, risques et étapes d'intégration. |
+| `docs/fastlife/DEVELOPER_INTELLIGENCE_AUDIT.md` | Audit des six dépôts, compatibilité DSH, risques et étapes d'intégration. |
 | `docs/fastlife/UPSTREAM_MANIFEST.md` | SHAs upstream, licences, chemins examinés et état réel de chaque intégration. |
 | `docs/fastlife/GEMINI_V2_READINESS.md` | État de Gemini V2, logger d'usage et validations restantes. |
 
 ## Developer Intelligence
 
-La branche `fastlife-code-developer-intelligence` ajoute neuf skills DSH natifs pour
+La branche `fastlife-code-developer-intelligence` ajoute huit skills DSH natifs pour
 la clarification, le TDD, le débogage systématique, la revue, la vérification,
-la découverte de skills, l'efficacité du contexte, les tests web et n8n.
+la découverte de skills, l'efficacité du contexte et les tests web.
 
-Deux serveurs MCP sont inclus dans l'image, mais **désactivés par défaut** :
+## MASTER BOT
+
+MASTER BOT coordonne les missions avec Agent Teams. Pour choisir OpenAI par défaut pour les nouveaux agents, configurez le secret serveur `OPENAI_API_KEY`, choisissez un modèle disponible dans le catalogue DSH avec `FASTLIFE_OPENAI_MODEL`, puis activez `FASTLIFE_OPENAI_ENABLED=1` et redémarrez. Cette option peut entraîner des frais API. Vérifiez le fournisseur et le modèle dans une nouvelle session avant tout appel. Les choix enregistrés peuvent prévaloir. Les tâches planifiées et les connexions externes nécessitent leur propre configuration.
+
+## Token Savior
 
 - **Token Savior** : activation avec `FASTLIFE_TOKEN_SAVIOR_ENABLED=1`. Il accède aux
   racines de travail FASTLIFE via `WORKSPACE_ROOTS`. Les hooks Bash et réécritures
   de commandes ne sont pas activés par cette intégration.
-- **n8n-MCP** : activation avec `FASTLIFE_N8N_MCP_ENABLED=1`. Sans `N8N_API_URL`
-  et `N8N_API_KEY`, seuls les outils de documentation/validation sont disponibles.
-  Une instance n8n distincte reste nécessaire pour créer, modifier ou exécuter des
-  workflows. Le serveur MCP ne fournit pas d'hébergement n8n.
 
-Les serveurs MCP ne sont pas démarrés tant que leurs variables d'activation ne sont
-pas définies. Les opérations de modification, exécution de workflows, gestion de
-credentials et déploiement doivent rester soumises à approbation. Le test de
-conteneur CI tente un vrai handshake MCP stdio et vérifie la liste d'outils ;
-tant que GitHub Actions n'a pas exécuté ce job, cette validation reste en attente.
+Le test du conteneur doit encore confirmer la connexion MCP et la liste des outils.
 
 Voir `DEVELOPER_INTELLIGENCE_AUDIT.md`, `UPSTREAM_MANIFEST.md` et
 `GEMINI_V2_READINESS.md` pour les licences, SHAs, dépendances et validations
@@ -79,7 +74,7 @@ Le runtime DSH dispose par défaut d'une capacité de huit sous-agents actifs pa
 équipe (le lead n'est pas compté dans cette limite). FASTLIFE vise une équipe de
 **huit rôles au total : un lead et sept enfants**. Le skill
 `fastlife-orchestrator` demande au lead, pour les missions complexes, de créer
-sept enfants spécialisés : Architect, UI, Backend, Video, QA, Security et DevOps.
+sept enfants spécialisés : Architect, UI, Backend, Integrations, QA, Security et DevOps.
 Il vérifie d'abord les places disponibles et n'annonce un agent qu'après son
 acceptation réelle par le runtime.
 
@@ -98,31 +93,6 @@ indépendante de tous les messages inter-agents et un bouton unique d'interrupti
 de toute l'équipe restent à finaliser. Le preset Web désactive actuellement
 `interrupt_agent` ; le skill Orchestrator ne prétend pas pouvoir interrompre
 toute l'équipe si le runtime ne l'expose pas.
-
-## Vidéo IA réaliste
-
-Le bridge MCP vidéo est intégré de façon **facultative**. Quand
-`ARTEX_VIDEO_WORKER_URL` et `ARTEX_VIDEO_WORKER_TOKEN` sont tous les deux
-présents dans les secrets de l'hébergeur, le profil Web active le serveur
-`fastlife-video`. Sans ces deux variables, le serveur reste désactivé.
-
-Les outils exposés sont `video_worker_status`, `video_workflows_list`,
-`video_generate`, `video_avatar_speak`, `video_job_status`,
-`video_create_series` et `video_series_list`. Ils couvrent les profils LTX,
-FastVideo, Wan2.2/S2V, MuseTalk, avatar parlant et DiffSynth-Studio.
-
-Au premier démarrage, FASTLIFE copie le manifeste d'exemple dans
-`video-workflows/manifest.json`. Les IDs de nœuds sont des placeholders :
-il faut exporter les graphes API réels depuis ComfyUI, les placer dans l'espace
-de travail et mapper les vrais IDs/inputs. Le skill Video vérifie la présence
-des graphes et le statut du worker avant de lancer un job.
-
-**Le studio vidéo plein écran avec galerie/éditeur dédié n'est pas encore terminé.**
-Pour l'instant, l'agent peut appeler les outils vidéo depuis la conversation.
-Le worker GPU, les modèles/poids, custom nodes et workflows restent externes ;
-le TTS doit être inclus dans le workflow avatar. Aucun GPU ou service payant
-ne sera créé sans autorisation explicite. Sans worker et vrai rendu vérifié,
-la génération n'est pas considérée opérationnelle.
 
 ## GitHub
 

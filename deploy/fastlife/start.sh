@@ -27,12 +27,6 @@ if ! mkdir -p "$DSH_HOME" "$FASTLIFE_WORKSPACES" 2>/dev/null || [ ! -w "$DSH_HOM
   mkdir -p "$DSH_HOME" "$FASTLIFE_WORKSPACES"
 fi
 export DSH_HOME FASTLIFE_WORKSPACES
-# Seed editable video workflow profiles on first boot; never overwrite user edits.
-mkdir -p "$FASTLIFE_WORKSPACES/video-workflows"
-if [ ! -f "$FASTLIFE_WORKSPACES/video-workflows/manifest.json" ]; then
-  cp /app/deploy/fastlife/video_mcp/video-workflows.example.json "$FASTLIFE_WORKSPACES/video-workflows/manifest.json"
-  echo "[fastlife] video workflow profile manifest seeded (ComfyUI graphs still need to be exported and mapped)"
-fi
 if [ -f "$DSH_HOME/.fastlife-first-boot" ]; then echo "[fastlife] storage: existing data found in $DSH_HOME (persisted)"; else date -u +%FT%TZ > "$DSH_HOME/.fastlife-first-boot"; echo "[fastlife] storage: fresh $DSH_HOME (first boot on this disk)"; fi
 
 # Sandbox probe (informational): DSH runs agent commands through bwrap, then
@@ -45,7 +39,18 @@ fi
 # Same functional probe DSH itself runs for its Landlock rung (engine code, unchanged).
 ll=$(cd /app/packages/sandbox/sandbox-local 2>/dev/null && node -e "import('@deepseek-ai/node-addon-system/landlock-run').then(m=>console.log(m.probe(undefined,{timeoutMs:5000})),()=>console.log('module-missing'))" 2>/dev/null || echo module-missing)
 echo "[fastlife] sandbox probe: landlock ${ll}"
-[ -n "${DEEPSEEK_API_KEY:-}" ] && echo "[fastlife] DEEPSEEK_API_KEY is set" || echo "[fastlife] WARNING: DEEPSEEK_API_KEY is not set: the agent cannot reach DeepSeek" >&2
+openai_patch=''
+case "${FASTLIFE_OPENAI_ENABLED:-0}" in
+  1)
+    : "${OPENAI_API_KEY:?OpenAI requires a server-side API key}"
+    case "${FASTLIFE_OPENAI_MODEL:-}" in
+      ''|*[!A-Za-z0-9._:-]*) echo "Invalid FASTLIFE_OPENAI_MODEL" >&2; exit 2 ;;
+    esac
+    openai_patch=' --patch /app/deploy/fastlife/openai.patch.yml'
+    ;;
+  0) [ -n "${DEEPSEEK_API_KEY:-}" ] || echo "[fastlife] No DeepSeek environment key configured" >&2 ;;
+  *) echo "FASTLIFE_OPENAI_ENABLED must be 0 or 1" >&2; exit 2 ;;
+esac
 
 # Public address. Northflank injects NF_HOSTS (all public domains of the
 # service, comma separated); Render injects RENDER_EXTERNAL_*. An explicit
@@ -75,6 +80,6 @@ if [ "$public_host" = localhost ]; then
 fi
 echo "[fastlife] public URL: ${public%/}/  trusted hosts:$(printf ' %s' $hosts)"
 
-export FASTLIFE_DSH_CMD="cd /app && exec pnpm run --silent start:web --patch /app/deploy/fastlife/fastlife.patch.yml --no-open --host 127.0.0.1 --port ${FASTLIFE_DSH_PORT:-3080} --public-url ${public%/}/${trusted}"
+export FASTLIFE_DSH_CMD="cd /app && exec pnpm run --silent start:web --patch /app/deploy/fastlife/fastlife.patch.yml${openai_patch} --no-open --host 127.0.0.1 --port ${FASTLIFE_DSH_PORT:-3080} --public-url ${public%/}/${trusted}"
 cd "$FASTLIFE_WORKSPACES"
 exec node /app/deploy/fastlife/proxy.mjs
