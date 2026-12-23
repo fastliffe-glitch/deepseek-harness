@@ -44,6 +44,17 @@ La branche `fastlife-code-developer-intelligence` ajoute huit skills DSH natifs 
 la clarification, le TDD, le débogage systématique, la revue, la vérification,
 la découverte de skills, l'efficacité du contexte et les tests web.
 
+## MASTER BOT sur Mac avec Ollama
+
+Depuis la racine du dépôt déjà compilé, démarrez Ollama en mode local avec un contexte de 8 192 jetons, puis lancez les commandes suivantes.
+
+```sh
+ollama pull qwen3:4b
+sh deploy/fastlife/start-local.sh
+```
+
+Ouvrez http://127.0.0.1:3080 sur le Mac et vérifiez que le modèle sélectionné est `fastlife-local / qwen3:4b`. La valeur interne `ollama` sert uniquement à satisfaire le client HTTP. Le lanceur utilise un profil séparé dans `~/.fastlife-local` et s’arrête si le modèle local manque. Il ne lance ni Docker ni le déploiement hébergé. Ouvrez le dossier `~/.fastlife-local/workspaces` comme projet pour retrouver les compétences FASTLIFE. Le lanceur y crée les liens manquants sans écraser les fichiers existants. Commencez par une seule tâche à la fois sur un Mac de 8 Go.
+
 ## MASTER BOT
 
 MASTER BOT coordonne les missions avec Agent Teams. Pour choisir OpenAI par défaut pour les nouveaux agents, configurez le secret serveur `OPENAI_API_KEY`, choisissez un modèle disponible dans le catalogue DSH avec `FASTLIFE_OPENAI_MODEL`, puis activez `FASTLIFE_OPENAI_ENABLED=1` et redémarrez. Cette option peut entraîner des frais API. Vérifiez le fournisseur et le modèle dans une nouvelle session avant tout appel. Les choix enregistrés peuvent prévaloir. Les tâches planifiées et les connexions externes nécessitent leur propre configuration.

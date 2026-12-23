@@ -98,6 +98,13 @@ jobs:
           grep -q 'maxTasks: 256' fastlife-profile.yml
           FASTLIFE_TOKEN_SAVIOR_ENABLED=1 node --import tsx/esm apps/cli/src/bin.ts web --patch deploy/fastlife/fastlife.patch.yml --dump-config > fastlife-devint-profile.yml
           grep -q 'fastlife-token-savior' fastlife-devint-profile.yml
+      - name: Check local Ollama profile offline
+        run: |
+          sh -n deploy/fastlife/start-local.sh
+          FASTLIFE_LOCAL_PLACEHOLDER=ollama node --import tsx/esm apps/cli/src/bin.ts web --patch deploy/fastlife/fastlife.patch.yml --patch deploy/fastlife/ollama.patch.yml --dump-config > local-profile.yml
+          grep -q 'provider: fastlife-local' local-profile.yml
+          grep -q 'model: qwen3:4b' local-profile.yml
+          grep -q '127.0.0.1:11434/v1' local-profile.yml
       - name: Check optional OpenAI defaults offline
         run: |
           FASTLIFE_OPENAI_MODEL=gpt-test OPENAI_API_KEY=dummy node --import tsx/esm apps/cli/src/bin.ts web --patch deploy/fastlife/fastlife.patch.yml --patch deploy/fastlife/openai.patch.yml --dump-config > openai-profile.yml
