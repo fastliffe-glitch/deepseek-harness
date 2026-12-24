@@ -22,7 +22,7 @@ export function missionBatches(sequence){
  if(specialists.join(',')==='6,7,9')return [[0],[6,7],[9],[0]]
  return sequence.map(id=>[id])
 }
-export function createHQ({html,db,token,request=fetch}){
+export function createHQ({html,db,token,request=fetch,tailnetLogin='',tailnetHost=''}){
  let history=existsSync(db)?JSON.parse(readFileSync(db,'utf8')):[], running,rev=0
  function save(){writeFileSync(db+'.tmp',JSON.stringify(history),{mode:0o600});renameSync(db+'.tmp',db)}
  if(history[0]?.status==='running'){history[0].status='interrupted';for(const step of history[0].steps||[]){if(!step.end){step.status='interrupted';step.end=Date.now()}}save()}
@@ -78,10 +78,16 @@ export function createHQ({html,db,token,request=fetch}){
   finally{running=null;rev++;try{save()}catch{job.status='error';job.error='Écriture historique impossible'}}
  }
  return http.createServer(async(req,res)=>{
-  function send(status,data,type='application/json'){res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"});res.end(type==='application/json'?JSON.stringify(data):data)}
+  function send(status,data,type='application/json'){res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'"});res.end(type==='application/json'?JSON.stringify(data):data)}
   if(req.method==='GET'&&req.url==='/scene.png'){res.writeHead(200,{'Content-Type':'image/png'});return res.end(readFileSync(new URL('scene.png',import.meta.url)))}
+  if(req.method==='GET'&&req.url==='/manifest.webmanifest')return send(200,JSON.stringify({name:'FASTLIFE CODE — Quartier général',short_name:'FASTLIFE',start_url:'/',scope:'/',display:'standalone',background_color:'#03070c',theme_color:'#03070c',icons:[{src:'/icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}]}),'application/manifest+json')
+  if(req.method==='GET'&&req.url==='/icon.svg')return send(200,'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="38" fill="#03070c"/><path d="M37 39H154L144 60H85L72 86H129L118 107H61L40 151H17Z" fill="#7EFBFF"/><path d="M114 126H163L151 151H102Z" fill="#DEAD5A"/></svg>','image/svg+xml')
   if(req.method==='GET'&&req.url==='/')return send(200,html,'text/html')
-  if(req.headers.authorization!=='Bearer '+token)return send(401,{})
+  const bearer=req.headers.authorization==='Bearer '+token
+  // Only trust Tailscale Serve identity on loopback; the configured account is local-only.
+  const ownerProxy=!!tailnetLogin&&!!tailnetHost&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)&&req.headers['tailscale-user-login']===tailnetLogin
+  if(!bearer&&!ownerProxy)return send(401,{})
+  if(!bearer&&ownerProxy&&req.method==='POST'&&(req.headers.origin!=='https://'+tailnetHost||req.headers['content-type']?.split(';')[0]!=='application/json'))return send(403,{})
   if(req.method==='GET'&&req.url==='/state')return send(200,{rev,job:history[0]||null,list:history.map(({q,status,start})=>({q,status,start}))})
   if(req.method==='GET'&&/^\/history\/\d+$/.test(req.url))return send(200,history.find(j=>j.start===Number(req.url.split('/')[2]))||null)
   if(req.method==='GET'&&/^\/report\/\d+$/.test(req.url)){
@@ -108,6 +114,6 @@ export function createHQ({html,db,token,request=fetch}){
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const token=randomBytes(24).toString('hex')
- const server=createHQ({token,html:readFileSync(new URL('index.html',import.meta.url),'utf8'),db:fileURLToPath(new URL('missions.json',import.meta.url))})
+ const server=createHQ({token,tailnetLogin:process.env.FASTLIFE_TAILNET_LOGIN||'',tailnetHost:process.env.FASTLIFE_TAILNET_HOST||'',html:readFileSync(new URL('index.html',import.meta.url),'utf8'),db:fileURLToPath(new URL('missions.json',import.meta.url))})
  server.listen(3091,'127.0.0.1',()=>{if(process.platform==='darwin')spawn('/usr/bin/open',['http://127.0.0.1:3091/#'+token]);console.log('FASTLIFE · Ouvre ce lien privé sur le Mac (ne le partage pas)\nhttp://127.0.0.1:3091/#'+token+'\nCtrl+C pour quitter.')})
 }
