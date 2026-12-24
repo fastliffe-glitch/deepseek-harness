@@ -48,6 +48,9 @@ dialog{max-width:560px;border-radius:22px;border-color:#44dfea;background:linear
 .agent-row span{font-size:11px;color:#9eb8ca}.agent-row[data-state=running]{border-color:#6bfaff}.agent-row[data-state=waiting]{border-color:#d29c50}.agent-row[data-state=done]{border-color:#488f71}.agent-row[data-state=error]{border-color:#d7797a}
 #historySearch{width:100%;font-size:16px;border-color:#37768b}
 @media(min-width:700px){main{max-width:1050px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start;gap:10px}header.console{grid-column:1/-1}#map{margin-left:10px}#missionCard{margin-right:10px;grid-column:2}#map{grid-row:2/4}#composer.expanded{width:min(100%,900px);margin:auto;height:100dvh;border-left:1px solid #275264;border-right:1px solid #275264}}
+
+#dock{display:none}
+@media(max-width:699px){main{padding-bottom:105px}#dock{position:fixed;z-index:40;bottom:calc(env(safe-area-inset-bottom) + 8px);left:50%;transform:translateX(-50%);width:calc(100% - 18px);max-width:540px;display:grid;grid-template-columns:1.55fr 1fr 1fr 1fr;gap:4px;padding:7px;background:#071521ee;border:1px solid #39768a;border-radius:20px;box-shadow:0 6px 26px #000b,0 0 15px #49f4ff20;backdrop-filter:blur(16px)}#dock button{min-width:0;background:#0d2435;border:1px solid #2c5a6c;border-radius:13px;font-size:10px;color:#c5f7ff;padding:7px 3px;white-space:nowrap;line-height:1.1}#dock button b{display:block;font-size:19px;margin-bottom:3px}#dock #dockMission{color:#021823;background:linear-gradient(140deg,#44d8e8,#adfcff);border:0;font-weight:800}body.editing #dock{display:none}}
 </style>
 <main><header class="console"><div class="brand"><small>FASTLIFE COMMAND</small><strong>QUARTIER GÉNÉRAL</strong></div><span id="connection">● HORS LIGNE</span></header><div id="map"><img src="scene.png" alt="Quartier général de FASTLIFE"><div id="badge">HORS LIGNE</div><svg id="links" viewBox="0 0 900 1430"></svg></div>
 <section id="missionCard"><div id="pilot"></div><small id="state">FASTLIFE • QUARTIER GÉNÉRAL</small><h2 id="title">Bienvenue, Père.</h2><div id="route">Touche un robot pour lui parler.</div>
@@ -60,7 +63,7 @@ dialog{max-width:560px;border-radius:22px;border-color:#44dfea;background:linear
 <div class="edit-footer"><span id="counter">0 / 16 000 caractères</span><button class="chip" id="clear" type="button">Effacer</button></div>
 <div class="options-grid"><label for="agent">Agent ciblé<select id="agent"><option value="">Équipe auto</option></select></label><label for="detail">Longueur de réponse<select id="detail"><option value="quick">Rapide</option><option value="normal" selected>Standard</option><option value="deep">Approfondie</option></select></label></div>
 <p id="feedback" aria-live="polite"></p><button id="send" type="submit">⟶ Lancer la mission</button></form>
-<p id="notice"></p></section></main>
+<p id="notice"></p></section><div id="dock" aria-label="Navigation rapide"><button id="dockMission" type="button"><b>＋</b>Mission</button><button id="dockTeam" type="button"><b>◎</b>Agents</button><button id="dockResult" type="button"><b>◫</b>Résultats</button><button id="dockJournal" type="button"><b>▤</b>Journal</button></div></main>
 <dialog><div id="body"></div><button id="close">Retour au QG</button></dialog>
 <script>
 const $=s=>document.querySelector(s), names=['MASTER BOT','CODER BOT','DEV BOT','TEST BOT','ARTEX BOT','SECURITY BOT','RESEARCH BOT','DATA BOT','BOT TRADING FASTLIFE','BOT CEO ENTREPRISE'], short=['MASTER','CODER','DEV','TEST','ARTEX','SECURITY','RESEARCH','DATA','TRADING','CEO'], jobs=['Coordination et synthèse','Écriture de code','Préparation du déploiement','Conception de tests','Analyse défensive de journaux','Protection des accès','Comparaison de pistes','Analyse des données fournies','Simulation et stratégie','Étude commerciale']
@@ -92,7 +95,7 @@ function draw(){
  const ids=active(),queued=waiting(),id=ids[0],busy=(online||preview)&&job?.status==='running',s=job?.steps.findLast(x=>x.id===id&&!x.end)
  $('#badge').textContent=online?'QG LOCAL':preview?'APERÇU':'HORS LIGNE'
  $('#state').textContent=preview?'SIMULATION · HORS LIGNE':!online?'AUCUN MOTEUR CONNECTÉ':job?status[job.status]+' · '+job.steps.length+'/'+job.route.length:'QG LOCAL · EN ATTENTE'
- $('#title').textContent=busy&&s?ids.map(x=>short[x]).join(' + ')+' • '+(ids.length>1?'Collaboration en cours':s.task):busy&&queued.length?queued.map(i=>short[i]).join(' + ')+' • En attente du modèle':job?.q||'Bienvenue, Père.'
+ $('#title').textContent=busy&&s?ids.map(x=>short[x]).join(' + ')+' • '+(ids.length>1?'Collaboration en cours':s.task):busy&&queued.length?queued.map(i=>short[i]).join(' + ')+' • En attente du modèle':job?'Dernière mission · '+status[job.status]:'Bienvenue, Père.'
  $('#route').textContent=job?job.route.map((x,k)=>short[x]+(isDone(job.steps[k])?' ✓':'')).join(' → '):'Touche un robot pour lui parler.'
  $('#stop').hidden=preview||!busy;$('#send').disabled=busy||!online||sending;$('#send').textContent=busy?'Mission en cours…':'⟶ Lancer la mission'
  $('#connection').textContent=online?'● QG CONNECTÉ':preview?'● APERÇU':'● HORS LIGNE';$('#connection').classList.toggle('online',online)
@@ -132,7 +135,7 @@ $('#team').onclick=()=>{show('team');el('h2','Équipe · 10 agents');el('p','Ét
 $('#result').onclick=()=>report(job,true)
 $('#stop').onclick=async()=>{try{await api('/stop',{});poll()}catch(e){$('#notice').textContent=e.message}}
 $('#history').onclick=()=>{show('history');el('h2','Journal local');const input=el('input','');input.id='historySearch';input.type='search';input.placeholder='Rechercher une mission…';const entries=el('div','');function filter(){entries.replaceChildren();const results=list.filter(j=>j.q.toLocaleLowerCase().includes(input.value.toLocaleLowerCase()));if(!results.length){const p=document.createElement('p');p.textContent='Aucune mission correspondante.';entries.append(p)}for(const j of results){const b=document.createElement('button');b.textContent=status[j.status]+' · '+j.q.slice(0,110);b.onclick=async()=>{try{report(await api('/history/'+j.start))}catch{el('p','Journal indisponible')}};entries.append(b)}}input.oninput=filter;filter()}
-$('#close').onclick=()=>dialog.close()
+$('#dockMission').onclick=()=>{if(preview)return;expandEditor(true);$('#prompt').focus()};$('#dockTeam').onclick=()=>$('#team').click();$('#dockResult').onclick=()=>$('#result').click();$('#dockJournal').onclick=()=>$('#history').click();$('#close').onclick=()=>dialog.close()
 
 let demoTimer
 function demo(){
@@ -148,5 +151,5 @@ function demo(){
  }
  advance()
 }
-if(preview){$('#auto').textContent='Rejouer';$('#auto').onclick=demo;$('#composer').hidden=true;demo()}else draw();poll();if(!preview)setInterval(poll,900)
+if(preview){$('#auto').textContent='Rejouer';$('#auto').onclick=demo;$('#composer').hidden=true;$('#dockMission').disabled=true;demo()}else draw();poll();if(!preview)setInterval(poll,900)
 </script></html>
