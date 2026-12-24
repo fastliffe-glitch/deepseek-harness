@@ -36,8 +36,9 @@ if ! node -e 'const [a,b,c]=process.versions.node.split(".").map(Number);process
   tar -xzf "$archive" -C node --strip-components=1
   hash -r
 fi
-echo "3/4 · Vérification de Qwen3 4B"
-ollama show qwen3:4b >/dev/null 2>&1 || ollama pull qwen3:4b
+export FASTLIFE_MODEL="${FASTLIFE_MODEL:-qwen2.5-coder:3b}"
+echo "3/4 · Vérification du modèle local $FASTLIFE_MODEL"
+ollama show "$FASTLIFE_MODEL" >/dev/null 2>&1 || fail "Le modèle $FASTLIFE_MODEL n’est pas installé. Installez-le volontairement puis relancez."
 
 cd "$project"
 echo "4/4 · Démarrage du QG local"
