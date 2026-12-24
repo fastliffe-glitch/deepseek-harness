@@ -18,7 +18,7 @@ const $=s=>document.querySelector(s), names=['MASTER BOT','CODER BOT','DEV BOT',
 const isDone=s=>s?.status==='done'||(!s?.status&&!!s?.end&&!s?.error)
 const status={done:'Terminée',running:'En cours',waiting:'En attente du modèle',error:'Erreur',cancelled:'Arrêtée',interrupted:'Interrompue'}
 const token=location.hash.slice(1), privateHttps=location.protocol==='https:', preview=location.protocol==='file:'||!location.protocol.startsWith('http'),buttons=[],dialog=$('dialog')
-let job=null,list=[],selected=null,view='',online=false,revision=-1,reading=false
+let job=null,list=[],selected=null,view='',online=false,revision=-1,reading=false,engine='Modèle local'
 function robot(id){
  const color=['#61f7ff','#5bb6ff','#80d7ff','#ffbf44','#ff6161','#72f7ff','#c991ff','#65adff','#42ffc0','#ffbe55'][id]
  return '<svg class="bot" viewBox="0 0 120 112" style="width:100%;max-width:130px;--accent:'+color+'"><path fill="#55718b" stroke="#cfdef4" d="M32 65Q60 52 88 65L78 95H42Z"/><path fill="#132030" d="M39 66H81L70 89H50Z"/><path fill="var(--accent)" d="M49 70H71L60 79Z"/><g stroke="#c0d3e6" stroke-width="11" stroke-linecap="round" fill="none"><path class="left" d="M33 69L18 82L35 91"/><path class="right" d="M87 69L102 82L85 91"/></g><g class="head"><rect x="22" y="12" width="76" height="49" rx="18" fill="#b9cddd" stroke="white"/><rect x="27" y="20" width="66" height="34" rx="13" fill="#031326" stroke="#536880" stroke-width="3"/><g class="eyes" fill="var(--accent)"><rect x="41" y="28" width="8" height="17" rx="4"/><rect x="71" y="28" width="8" height="17" rx="4"/></g></g><rect x="10" y="95" width="100" height="5" class="meter" fill="var(--accent)" rx="2"/></svg>'
@@ -46,7 +46,7 @@ function draw(){
  $('#title').textContent=busy&&s?ids.map(x=>short[x]).join(' + ')+' • '+(ids.length>1?'Collaboration en cours':s.task):busy&&queued.length?queued.map(i=>short[i]).join(' + ')+' • En attente du modèle':job?.q||'Bienvenue, Père.'
  $('#route').textContent=job?job.route.map((x,k)=>short[x]+(isDone(job.steps[k])?' ✓':'')).join(' → '):'Touche un robot pour lui parler.'
  $('#stop').hidden=preview||!busy;$('form button').disabled=busy||!online
- $('#notice').textContent=preview?'Aperçu tactile hors ligne. Les gestes sont simulés.':!online?(privateHttps?'Connecte ton iPhone à ton réseau Tailscale privé.':'Ouvre le lien privé du Terminal pour te connecter.'):job?.error||'Qwen3 4B · Texte uniquement · Historique conservé sur le Mac.'
+ $('#notice').textContent=preview?'Aperçu tactile hors ligne. Les gestes sont simulés.':!online?(privateHttps?'Connecte ton iPhone à ton réseau Tailscale privé.':'Ouvre le lien privé du Terminal pour te connecter.'):job?.error||''+engine+' · Texte uniquement · Historique conservé sur le Mac.'
  buttons.forEach((b,i)=>{b.classList.toggle('active',ids.includes(i));const key=ids.includes(i)?'work':queued.includes(i)?'wait':job?.steps.some(x=>x.id===i&&(isDone(x)))?'end':'idle';if(b.dataset.key!==key){b.dataset.key=key;b.innerHTML=key==='work'?'<div class="working busy">'+robot(i)+'</div><span>'+short[i]+' · En cours</span>':key==='wait'?'<span>'+short[i]+' · En attente</span>':key==='end'?'<span>✓</span>':''}})
  let pilot=$('#pilot');pilot.className=id===undefined?'':'busy'
  if(pilot.dataset.id!==String(id)){pilot.dataset.id=String(id);pilot.innerHTML=id===undefined?'':robot(id)}
@@ -60,7 +60,7 @@ function draw(){
 }
 async function api(url,data){const r=await fetch(url,{headers:{...(token?{Authorization:'Bearer '+token}:{}),...(data?{'Content-Type':'application/json'}:{})},method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error(r.status===409?'Une mission est déjà en cours.':'Connexion impossible.');return r.json()}
 async function downloadReport(start){try{const r=await fetch('/report/'+start,{headers:token?{Authorization:'Bearer '+token}:{}});if(!r.ok)throw Error('Rapport indisponible');const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download='fastlife-mission-'+start+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}catch(e){el('p',e.message)}}
-async function poll(){if(reading||(!token&&!privateHttps)||preview)return;reading=true;try{const d=await api('/state');if(!online||d.rev!==revision){online=true;job=d.job;list=d.list;revision=d.rev;draw()}}catch{online=false;draw()}finally{reading=false}}
+async function poll(){if(reading||(!token&&!privateHttps)||preview)return;reading=true;try{const d=await api('/state');if(!online||d.rev!==revision){online=true;job=d.job;list=d.list;engine=d.model||'Modèle local';revision=d.rev;draw()}}catch{online=false;draw()}finally{reading=false}}
 $('form').onsubmit=async e=>{e.preventDefault();let q=$('textarea').value.trim();if(!q||!online)return;try{await api('/mission',{q,id:selected});$('textarea').value='';await poll()}catch(e){$('#notice').textContent=e.message}}
 $('#auto').onclick=()=>{selected=null;$('#auto').textContent='Équipe auto';$('textarea').placeholder='Mission à répartir…'}
 $('#result').onclick=()=>report(job,true)
