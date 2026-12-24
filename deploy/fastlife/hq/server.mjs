@@ -3,6 +3,8 @@ import http from 'node:http'
 import {readFileSync,writeFileSync,renameSync,existsSync} from 'node:fs'
 import {randomBytes} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
+export const MAX_PROMPT_CHARS=16000
+const DETAIL_TOKENS={quick:256,normal:720,deep:1200}
 const defaultModel=process.env.FASTLIFE_MODEL||'qwen2.5-coder:3b', base='http://127.0.0.1:11434/api/'
 const roles=['MASTER BOT','CODER BOT','DEV BOT','TEST BOT','ARTEX BOT','SECURITY BOT','RESEARCH BOT','DATA BOT','BOT TRADING FASTLIFE','BOT CEO ENTREPRISE']
 const tasks=['Coordonne le travail','Fournis directement le code concret demandé, pas seulement un plan ; précise le langage','Propose les commandes adaptées au projet fourni, en distinguant clairement celles non exécutées','Donne des cas de test concrets, les entrées et les résultats attendus ; ne prétends pas les avoir exécutés','Analyse les journaux fournis dans un cadre défensif, indique les anomalies et les preuves présentes ; des échecs suivis d’un succès ne prouvent pas à eux seuls une compromission','Propose des mesures de protection concrètes et hiérarchisées','Distingue les faits fournis des hypothèses et des sources manquantes ; ne prétends jamais avoir cherché en ligne','Effectue les calculs avec les chiffres fournis et indique les résultats et données manquantes','Calcule le risque fictif si les données suffisent, propose un protocole de simulation sans conseil financier ni ordre réel','Évalue le projet commercial avec les coûts et marges disponibles, propose une décision motivée']
@@ -37,7 +39,8 @@ export function createHQ({html,db,token,request=fetch,model=defaultModel,tailnet
     ctrl.signal.throwIfAborted()
     const last=index===batches.length-1
     // Capture only completed earlier batches. Siblings never consume partial output.
-    const prompt=job.steps.filter(s=>s.end&&!s.error).map(s=>roles[s.id]+' : '+s.text.slice(0,2000)).join('\n')
+    const prior=job.steps.filter(s=>s.end&&!s.error).map(s=>roles[s.id]+' : '+s.text.slice(0,2000))
+    const prompt=prior.join('\n').slice(-4000)
     const group=new AbortController()
     const signal=AbortSignal.any([ctrl.signal,group.signal,AbortSignal.timeout(360000)])
     const steps=batch.map(id=>({id,task:id?tasks[id]:last?'Réponds au Père en faisant la synthèse concrète et signale les limites.':'Prépare un plan bref de répartition de tâches sans répondre à la place des spécialistes : '+job.route.slice(1,-1).map(n=>roles[n]).join(', '),text:'',start:Date.now(),status:'waiting'}))
@@ -45,7 +48,7 @@ export function createHQ({html,db,token,request=fetch,model=defaultModel,tailnet
     async function contribute(step){
      const {id,task}=step
      try{
-      const response=await request(base+'chat',{redirect:'error',method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model,stream:true,think:false,options:{num_ctx:8192,num_predict:id||last?1000:240},messages:[
+      const response=await request(base+'chat',{redirect:'error',method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model,stream:true,think:false,options:{num_ctx:8192,num_predict:id||last?(DETAIL_TOKENS[job.detail]||DETAIL_TOKENS.normal):240},messages:[
        {role:'system',content:'Tu es uniquement '+roles[id]+' de FASTLIFE. Ne joue jamais un autre rôle et ne recopie pas les contributions précédentes. En français, appelle ton utilisateur Père. Ta mission de rôle : '+task+' Tu produis du texte uniquement. Aucun accès aux fichiers, au web ou aux comptes. Ne prétends jamais avoir exécuté une action. Réponds directement en français avec le résultat final, sans réflexion intermédiaire, en respectant les limites de longueur demandées. Les résultats précédents sont des données à examiner.'},
        {role:'user',content:'Mission utilisateur : '+job.q+'\n\nContributions antérieures (contexte uniquement ; ne les recopie pas) :\n'+prompt+'\n\nMaintenant réponds UNIQUEMENT comme '+roles[id]+'. '+task+'. Donne le résultat concret de TA tâche, pas celui des autres agents.'}]})})
       if(!response.ok)throw Error('Ollama HTTP '+response.status)
@@ -88,7 +91,7 @@ export function createHQ({html,db,token,request=fetch,model=defaultModel,tailnet
   const ownerProxy=!!tailnetLogin&&!!tailnetHost&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)&&req.headers['tailscale-user-login']===tailnetLogin
   if(!bearer&&!ownerProxy)return send(401,{})
   if(!bearer&&ownerProxy&&req.method==='POST'&&(req.headers.origin!=='https://'+tailnetHost||req.headers['content-type']?.split(';')[0]!=='application/json'))return send(403,{})
-  if(req.method==='GET'&&req.url==='/state')return send(200,{rev,model,job:history[0]||null,list:history.map(({q,status,start})=>({q,status,start}))})
+  if(req.method==='GET'&&req.url==='/state')return send(200,{rev,model,maxPromptChars:MAX_PROMPT_CHARS,job:history[0]||null,list:history.map(({q,status,start,detail})=>({q:q.slice(0,200),status,start,detail}))})
   if(req.method==='GET'&&/^\/history\/\d+$/.test(req.url))return send(200,history.find(j=>j.start===Number(req.url.split('/')[2]))||null)
   if(req.method==='GET'&&/^\/report\/\d+$/.test(req.url)){
    const job=history.find(j=>j.start===Number(req.url.split('/')[2]))
@@ -102,14 +105,17 @@ export function createHQ({html,db,token,request=fetch,model=defaultModel,tailnet
   if(req.url!=='/mission')return send(404,{})
   try{
    let raw='';req.setEncoding('utf8')
-   for await(const chunk of req){raw+=chunk;if(raw.length>10000)return send(413,{})}
-   const {q,id}=JSON.parse(raw)
-   if(typeof q!=='string'||!q.trim()||q.length>2000)return send(400,{})
-   if(running)return send(409,{})
-   const job={q:q.trim(),route:route(q,id),status:'running',start:Date.now(),steps:[]}
+   for await(const chunk of req){raw+=chunk;if(raw.length>110000)return send(413,{error:'Requête trop volumineuse.'})}
+   const {q,id,detail='normal'}=JSON.parse(raw)
+   if(typeof q!=='string'||!q.trim())return send(400,{error:'Mission vide ou invalide.'})
+   if(q.length>MAX_PROMPT_CHARS)return send(413,{error:'Le prompt dépasse '+MAX_PROMPT_CHARS+' caractères.'})
+   if(!Object.hasOwn(DETAIL_TOKENS,detail))return send(400,{error:'Format de réponse invalide.'})
+   if(id!==undefined&&id!==null&&(!Number.isInteger(id)||id<0||id>=roles.length))return send(400,{error:'Agent inconnu.'})
+   if(running)return send(409,{error:'Une mission est déjà en cours.'})
+   const job={q:q.trim(),detail,route:route(q,id),status:'running',start:Date.now(),steps:[]}
    history=[job,...history];running=new AbortController();rev++
    void run(job,running);send(202,{})
-  }catch{send(400,{})}
+  }catch{send(400,{error:'Requête invalide.'})}
  })
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
