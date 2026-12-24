@@ -40,7 +40,7 @@ export function createHQ({html,db,token,request=fetch}){
     const prompt=job.steps.filter(s=>s.end&&!s.error).map(s=>roles[s.id]+' : '+s.text.slice(0,2000)).join('\n')
     const group=new AbortController()
     const signal=AbortSignal.any([ctrl.signal,group.signal,AbortSignal.timeout(360000)])
-    const steps=batch.map(id=>({id,task:id?tasks[id]:last?'Réponds au Père en faisant la synthèse concrète et signale les limites.':'Prépare un plan bref pour '+job.route.slice(1,-1).map(n=>roles[n]).join(', '),text:'',start:Date.now(),status:'running'}))
+    const steps=batch.map(id=>({id,task:id?tasks[id]:last?'Réponds au Père en faisant la synthèse concrète et signale les limites.':'Prépare un plan bref pour '+job.route.slice(1,-1).map(n=>roles[n]).join(', '),text:'',start:Date.now(),status:'waiting'}))
     job.steps.push(...steps);rev++;save()
     async function contribute(step){
      const {id,task}=step
@@ -54,7 +54,7 @@ export function createHQ({html,db,token,request=fetch}){
        if(!s.trim())return
        const item=JSON.parse(s)
        if(item.error)throw Error('Erreur Ollama')
-       if(item.message?.content){step.text+=item.message.content;rev++}
+       if(item.message?.content){step.status='running';step.text+=item.message.content;rev++}
        if(item.done){done=true;step.truncated=item.done_reason==='length'}
       }
       for await(const part of response.body.pipeThrough(new TextDecoderStream())){
@@ -84,6 +84,13 @@ export function createHQ({html,db,token,request=fetch}){
   if(req.headers.authorization!=='Bearer '+token)return send(401,{})
   if(req.method==='GET'&&req.url==='/state')return send(200,{rev,job:history[0]||null,list:history.map(({q,status,start})=>({q,status,start}))})
   if(req.method==='GET'&&/^\/history\/\d+$/.test(req.url))return send(200,history.find(j=>j.start===Number(req.url.split('/')[2]))||null)
+  if(req.method==='GET'&&/^\/report\/\d+$/.test(req.url)){
+   const job=history.find(j=>j.start===Number(req.url.split('/')[2]))
+   if(!job)return send(404,{})
+   res.setHeader('Content-Disposition','attachment; filename="fastlife-mission-'+job.start+'.md"')
+   const sections=job.steps.map(step=>'## '+roles[step.id]+' — '+(step.status||'archivé')+'\n\n'+step.task+'\n\n'+(step.text||'(Aucune contribution)')+(step.error?'\n\nErreur : '+step.error:''))
+   return send(200,['# FASTLIFE CODE — Rapport de mission','Mission : '+job.q,'Date : '+new Date(job.start).toISOString(),'État : '+job.status,'Contributions générées par le modèle local ; ce rapport ne prouve aucune action externe.',...sections].join('\n\n'),'text/markdown')
+  }
   if(req.method!=='POST')return send(404,{})
   if(req.url==='/stop'){running?.abort();return send(200,{})}
   if(req.url!=='/mission')return send(404,{})
