@@ -17,7 +17,7 @@ test('HTTP local, flux, historique, annulation et refus',async t=>{
  let mode='normal',calls=[]
  const request=async(url,opt)=>{
  assert.ok(url.startsWith('http://127.0.0.1:11434/api/'))
- if(url.endsWith('tags'))return Response.json({models:mode==='missing'?[]:[{name:'qwen3:4b'}]})
+ if(url.endsWith('tags'))return Response.json({models:mode==='missing'?[]:[{name:'qwen2.5-coder:3b'}]})
  calls.push(JSON.parse(opt.body))
  if(mode==='wait')await wait(3000,null,{signal:opt.signal})
  if(mode==='error')return new Response('',{status:500})
@@ -56,7 +56,7 @@ test('contributions concurrentes, synthèse après jointure, historique complet'
  const db=mkdtempSync(tmpdir()+'/fl-parallel-')+'/missions.json'
  let active=0,peak=0,calls=[],mode='normal'
  const request=async(url,opt)=>{
- if(url.endsWith('tags'))return Response.json({models:[{name:'qwen3:4b'}]})
+ if(url.endsWith('tags'))return Response.json({models:[{name:'qwen2.5-coder:3b'}]})
  const body=JSON.parse(opt.body),who=body.messages[0].content
  calls.push(body);active++;peak=Math.max(peak,active)
  try {
