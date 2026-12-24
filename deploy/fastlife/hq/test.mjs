@@ -62,7 +62,7 @@ test('contributions concurrentes, synthèse après jointure, historique complet'
  try {
  if(mode==='fail'&&who.includes('DEV BOT'))throw Error('dev failure')
  await wait(who.includes('TEST BOT')?35:8,null,{signal:opt.signal})
- return new Response(JSON.stringify({message:{content:who.match(/Tu es (.*?) de FASTLIFE/)[1]},done:true})+'\n')
+ return new Response(JSON.stringify({message:{content:who.match(/Tu es (?:uniquement )?(.*?) de FASTLIFE/)[1]},done:true})+'\n')
  }finally{active--}
  }
  const s=createHQ({token:'key',db,html:'HQ',request})
@@ -77,7 +77,7 @@ test('contributions concurrentes, synthèse après jointure, historique complet'
  assert.match(calls[2].messages[1].content,/CODER BOT/)
  assert.doesNotMatch(calls[3].messages[1].content,/DEV BOT : DEV BOT/)
  assert.match(calls[4].messages[1].content,/DEV BOT : DEV BOT/)
- assert.match(calls[4].messages[1].content,/TEST BOT : TEST BOT/)
+ assert.match(calls[4].messages[1].content,/TEST BOT : TEST BOT/);assert.match(calls[2].messages[1].content,/UNIQUEMENT comme DEV BOT/)
  mode='fail';await api('/mission',{q:'application'})
  const failed=await finish('error');assert.equal(active,0);assert.ok(failed.job.steps.every(x=>x.end))
  mode='normal'
