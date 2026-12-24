@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
-import {createHQ,route} from './server.mjs'
+import {createHQ,route,missionBatches} from './server.mjs'
 import {setTimeout as wait} from 'node:timers/promises'
 test('rôles et routage',()=>{
  for(let i=1;i<=9;i++)assert.deepEqual(route('',i),[0,i,0])
@@ -42,4 +42,43 @@ test('HTTP local, flux, historique, annulation et refus',async t=>{
  mode='wait';await api('/mission',{q:'test'});assert.equal((await api('/mission',{q:'test'})).status,409)
  await api('/stop',{});await end('cancelled')
  for(mode of ['missing','short','error']){await api('/mission',{q:'test'});await end('error')}
+})
+
+test('planification respecte les dépendances',()=>{
+ assert.deepEqual(missionBatches(route('application')),[[0],[1],[2,3],[0]])
+ assert.deepEqual(missionBatches(route('boutique')),[[0],[6,7],[9],[0]])
+ assert.deepEqual(missionBatches(route('trading')),[[0],[7],[8],[0]])
+ assert.deepEqual(missionBatches(route('',0)),[[0]])
+})
+test('contributions concurrentes, synthèse après jointure, historique complet',async t=>{
+ const db=mkdtempSync(tmpdir()+'/fl-parallel-')+'/missions.json'
+ let active=0,peak=0,calls=[],mode='normal'
+ const request=async(url,opt)=>{
+ if(url.endsWith('tags'))return Response.json({models:[{name:'qwen3:4b'}]})
+ const body=JSON.parse(opt.body),who=body.messages[0].content
+ calls.push(body);active++;peak=Math.max(peak,active)
+ try {
+ if(mode==='fail'&&who.includes('DEV BOT'))throw Error('dev failure')
+ await wait(who.includes('TEST BOT')?35:8,null,{signal:opt.signal})
+ return new Response(JSON.stringify({message:{content:who.match(/Tu es (.*?) de FASTLIFE/)[1]},done:true})+'\n')
+ }finally{active--}
+ }
+ const s=createHQ({token:'key',db,html:'HQ',request})
+ await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(()=>s.close())
+ const api=(url,data)=>fetch('http://127.0.0.1:'+s.address().port+url,{method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,headers:{authorization:'Bearer key'}})
+ const state=async()=>await (await api('/state')).json()
+ const finish=async(status)=>{for(let i=0;i<200;i++){const d=await state();if(d.job.status!=='running'){assert.equal(d.job.status,status);return d}await wait(5)}assert.fail('mission timed out')}
+ await api('/mission',{q:'application'})
+ const done=await finish('done')
+ assert.equal(peak,2);assert.equal(done.job.steps.length,5)
+ assert.match(calls[2].messages[1].content,/CODER BOT/)
+ assert.doesNotMatch(calls[3].messages[1].content,/DEV BOT : DEV BOT/)
+ assert.match(calls[4].messages[1].content,/DEV BOT : DEV BOT/)
+ assert.match(calls[4].messages[1].content,/TEST BOT : TEST BOT/)
+ mode='fail';await api('/mission',{q:'application'})
+ const failed=await finish('error');assert.equal(active,0);assert.ok(failed.job.steps.every(x=>x.end))
+ mode='normal'
+ for(let i=0;i<21;i++){assert.equal((await api('/mission',{q:'test '+i,id:0})).status,202);await finish('done')}
+ assert.equal((await state()).list.length,23)
+ assert.equal(JSON.parse(readFileSync(db,'utf8')).length,23)
 })
