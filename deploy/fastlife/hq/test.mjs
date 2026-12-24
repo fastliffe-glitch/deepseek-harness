@@ -70,6 +70,7 @@ test('contributions concurrentes, synthèse après jointure, historique complet'
  const finish=async(status)=>{for(let i=0;i<200;i++){const d=await state();if(d.job.status!=='running'){assert.equal(d.job.status,status);return d}await wait(5)}assert.fail('mission timed out')}
  await api('/mission',{q:'application'})
  const done=await finish('done')
+ const file=await api('/report/'+done.job.start);assert.equal(file.status,200);assert.match(await file.text(),/BOT.*Rapport|Rapport de mission/);assert.match(file.headers.get('Content-Disposition'),/attachment/);assert.equal((await fetch('http://127.0.0.1:'+s.address().port+'/report/'+done.job.start)).status,401);assert.equal((await api('/report/1')).status,404)
  assert.equal(peak,2);assert.equal(done.job.steps.length,5)
  assert.match(calls[2].messages[1].content,/CODER BOT/)
  assert.doesNotMatch(calls[3].messages[1].content,/DEV BOT : DEV BOT/)
