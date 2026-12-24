@@ -25,7 +25,7 @@ function robot(id){
 function el(tag,text,fn){let n=document.createElement(tag);n.textContent=text;if(fn)n.onclick=fn;$('#body').append(n);return n}
 function show(v){view=v;$('#body').replaceChildren();if(!dialog.open)dialog.showModal()}
 function focusBot(i){
- show(i);let a=el('div','');a.innerHTML=robot(i);a.className=active()===i?'busy':'hello'
+ show(i);let a=el('div','');a.innerHTML=robot(i);a.className=activeSteps().some(step=>step.id===i)?'busy':'hello'
  el('small',jobs[i]);el('h2',names[i]);let s=job?.steps.findLast(x=>x.id===i)
  el('p',s?s.task+' · '+(s.end?'Étape terminée':status[job.status]):'Bienvenue, Père. Aucune tâche active.')
  el('pre',s?.text||'').id='stream'
@@ -35,27 +35,56 @@ function report(j,live=false){show(live?'live':'archive');if(!j){el('p','Aucune 
  el('small',status[j.status]+' · '+new Date(j.start).toLocaleString('fr'));el('h2',j.q);if(j.error)el('p',j.error)
  for(const s of [...j.steps].reverse()){el('small',names[s.id]+(s.truncated?' · Réponse tronquée':''));el('p',s.task);el('pre',s.text||'En attente de réponse…')}
 }
-const active=()=>(online||preview)&&job?.status==='running'?job.steps.at(-1)?.id:undefined
+function activeSteps(){
+ if(!(online||preview)||job?.status!=='running')return []
+ return job.steps.filter(step=>!step.end)
+}
+function drawLinks(steps){
+ const edges=steps.flatMap(step=>(step.sources??[]).filter(source=>source!==step.id).map(source=>[source,step.id]))
+ const links=$('#links'),key=JSON.stringify(edges)
+ if(links.dataset.key===key)return
+ links.dataset.key=key
+ links.replaceChildren()
+ const point=i=>i?[154+(i-1)%3*295,790+Math.floor((i-1)/3)*253]:[450,562]
+ for(const [source,target] of edges){
+  const [x,y]=point(source),[u,v]=point(target)
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path')
+  const midY=(y+v)/2
+  path.setAttribute('d','M'+x+' '+y+' V'+midY+' H'+u+' V'+v)
+  links.append(path)
+ }
+}
 names.forEach((name,i)=>{const b=document.createElement('button');b.setAttribute('aria-label',name);b.style.cssText=i?'left:'+((i-1)%3*33.33+1)+'%;width:31.3%;top:'+(41+Math.floor((i-1)/3)*17.65)+'%;height:14%':'left:20%;width:60%;top:10%;height:29%';b.onclick=()=>focusBot(i);$('#map').append(b);buttons.push(b)})
 function draw(){
- const id=active(),busy=(online||preview)&&job?.status==='running',s=job?.steps.at(-1)
+ const steps=activeSteps(),active=new Set(steps.map(step=>step.id))
+ const busy=(online||preview)&&job?.status==='running'
+ const id=steps.length===1?steps[0].id:undefined
  $('#badge').textContent=online?'QG LOCAL':preview?'APERÇU':'HORS LIGNE'
- $('#state').textContent=preview?'SIMULATION · HORS LIGNE':!online?'AUCUN MOTEUR CONNECTÉ':job?status[job.status]+' · '+job.steps.length+'/'+job.route.length:'QG LOCAL · EN ATTENTE'
- $('#title').textContent=busy&&s?names[id]+' • '+s.task:job?.q||'Bienvenue, Père.'
- $('#route').textContent=job?job.route.map((x,k)=>short[x]+(job.steps[k]?.end?' ✓':'')).join(' → '):'Touche un robot pour lui parler.'
+ $('#state').textContent=preview?'SIMULATION · HORS LIGNE':!online?'AUCUN MOTEUR CONNECTÉ':job?status[job.status]+' · '+job.steps.filter(step=>step.end).length+'/'+job.route.length:'QG LOCAL · EN ATTENTE'
+ const title=$('#title')
+ title.textContent=job?.q||'Bienvenue, Père.'
+ if(steps.length===1)title.textContent=names[id]+' • '+steps[0].task
+ if(steps.length>1)title.textContent=steps.map(step=>names[step.id]).join(' + ')+' • En parallèle'
+ $('#route').textContent=job?job.route.map((x,k)=>short[x]+(job.steps[k]?.end?' ✓':'')).join(' · '):'Touche un robot pour lui parler.'
  $('#stop').hidden=preview||!busy;$('form button').disabled=busy||!online
- $('#notice').textContent=preview?'Aperçu tactile hors ligne. Les gestes sont simulés.':!online?'Ouvre le lien privé du Terminal pour te connecter.':job?.error||'Qwen3 4B · Texte uniquement · 20 missions conservées sur le Mac.'
- buttons.forEach((b,i)=>{b.classList.toggle('active',id===i);const key=id===i?'work':job?.steps.some(x=>x.id===i&&x.end)?'end':'idle';if(b.dataset.key!==key){b.dataset.key=key;b.innerHTML=key==='work'?'<div class="working busy">'+robot(i)+'</div><span>'+short[i]+' · En cours</span>':key==='end'?'<span>✓</span>':''}})
+ $('#notice').textContent=preview?'Aperçu tactile hors ligne. Les gestes sont simulés.':!online?'Ouvre le lien privé du Terminal pour te connecter.':job?.error||'Qwen3 4B · Texte uniquement · Archive locale en clair · 20 missions récentes dans le journal.'
+ buttons.forEach((b,i)=>{
+  const working=active.has(i)
+  const latest=job?.steps.findLast(step=>step.id===i)
+  let key=latest?.end?'end':'idle'
+  if(working)key='work'
+  if(b.dataset.key===key)return
+  b.dataset.key=key
+  b.classList.toggle('active',working)
+  b.setAttribute('aria-label',names[i]+(working?' · En cours':''))
+  b.innerHTML=key==='end'?'<span>✓</span>':''
+  if(working)b.innerHTML='<div class="working busy">'+robot(i)+'</div><span>'+short[i]+' · En cours</span>'
+ })
  let pilot=$('#pilot');pilot.className=id===undefined?'':'busy'
  if(pilot.dataset.id!==String(id)){pilot.dataset.id=String(id);pilot.innerHTML=id===undefined?'':robot(id)}
- const point=i=>i?[154+(i-1)%3*295,790+Math.floor((i-1)/3)*253]:[450,562]
- const previous=job?.steps.at(-2)?.id,link=String(id)+'/'+previous
- if($('#links').dataset.key!==link){
- $('#links').dataset.key=link;$('#links').innerHTML=''
- if(id!==undefined&&previous!==undefined){let [x,y]=point(previous),[u,v]=point(id),via=u>=450?882:18
- $('#links').innerHTML='<path d="M'+x+' '+y+(v===y?'':' H'+via+' V'+v)+' H'+u+'"/>'}}
+ drawLinks(steps)
  if(dialog.open&&view==='live'){let y=dialog.scrollTop;report(job,true);dialog.scrollTop=y}
- if(dialog.open&&typeof view==='number'&&$('#stream')){let step=job?.steps.findLast(x=>x.id===view);$('#stream').textContent=step?.text||'';$('#body div').className=view===id?'busy':'';$('#body p').textContent=step?step.task+' · '+(step.end?'Étape terminée':status[job.status]):'Aucune tâche active.'}
+ if(dialog.open&&typeof view==='number'&&$('#stream')){let step=job?.steps.findLast(x=>x.id===view);$('#stream').textContent=step?.text||'';$('#body div').className=active.has(view)?'busy':'';$('#body p').textContent=step?step.task+' · '+(step.end?'Étape terminée':status[job.status]):'Aucune tâche active.'}
 }
 async function api(url,data){const r=await fetch(url,{headers:{Authorization:'Bearer '+token},method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error(r.status===409?'Une mission est déjà en cours.':'Connexion impossible.');return r.json()}
 async function poll(){if(reading||!token||preview)return;reading=true;try{const d=await api('/state');if(!online||d.rev!==revision){online=true;job=d.job;list=d.list;revision=d.rev;draw()}}catch{online=false;draw()}finally{reading=false}}
@@ -63,7 +92,38 @@ $('form').onsubmit=async e=>{e.preventDefault();let q=$('textarea').value.trim()
 $('#auto').onclick=()=>{selected=null;$('#auto').textContent='Équipe auto';$('textarea').placeholder='Mission à répartir…'}
 $('#result').onclick=()=>report(job,true)
 $('#stop').onclick=async()=>{try{await api('/stop',{});poll()}catch{draw()}}
-$('#history').onclick=()=>{show('history');el('h2','Journal local');if(!list.length)el('p','Aucune mission.');list.forEach(j=>el('button',status[j.status]+' · '+j.q.slice(0,65),async()=>{try{report(await api('/history/'+j.start))}catch{el('p','Journal indisponible')}}))}
+function journalPage(entries){
+ for(const entry of entries){
+  const button=el('button',status[entry.status]+' · '+entry.q.slice(0,65),async()=>{
+   try{
+    const archived=await api('/history/'+entry.start)
+    if(dialog.open&&button.isConnected)report(archived)
+   }catch{
+    if(dialog.open&&button.isConnected)el('p','Journal indisponible')
+   }
+  })
+ }
+ if(entries.length!==20)return
+ const older=el('button','Missions précédentes',async()=>{
+  older.disabled=true
+  try{
+   const page=await api('/archives?before='+entries.at(-1).start)
+   if(!dialog.open||!older.isConnected)return
+   older.remove()
+   journalPage(page)
+   if(!page.length)el('p','Début du journal')
+  }catch{
+   older.textContent='Réessayer de charger les missions précédentes'
+   older.disabled=false
+  }
+ })
+}
+$('#history').onclick=()=>{
+ show('history')
+ el('h2','Journal local')
+ if(!list.length)el('p','Aucune mission.')
+ journalPage(list)
+}
 $('#close').onclick=()=>dialog.close()
 let demoTimer
 function demo(){
@@ -72,9 +132,11 @@ function demo(){
  const tasks=['Je prépare la mission, Père.','Rédaction du code','Préparation du lancement','Relecture et tests','Synthèse pour le Père']
  function advance(){
   const n=job.steps.length
-  if(n)job.steps[n-1].end=Date.now()
+  for(const step of job.steps)if(!step.end)step.end=Date.now()
   if(n===5){job.status='done';draw();return}
-  job.steps.push({id:job.route[n],task:tasks[n],text:'Exemple animé, aucun travail réellement exécuté.'})
+  const sources=job.steps.map(step=>step.id)
+  const indices=n===1?[1,2]:[n]
+  for(const i of indices)job.steps.push({id:job.route[i],sources,task:tasks[i],text:'Exemple animé, aucun travail réellement exécuté.'})
   draw();demoTimer=setTimeout(advance,3400)
  }
  advance()

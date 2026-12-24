@@ -13,10 +13,10 @@ mkdir -p "$root"
 cd "$root"
 echo "1/4 · Vérification du Mac"
 command -v ollama >/dev/null || fail "Installez Ollama depuis https://ollama.com/download/mac puis relancez."
-export OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 OLLAMA_CONTEXT_LENGTH=8192 OLLAMA_NUM_PARALLEL=1
+export OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 OLLAMA_CONTEXT_LENGTH=8192
 ready() { curl --noproxy '*' -fsS --max-time 2 http://127.0.0.1:11434/api/tags >/dev/null 2>&1; }
 if ! ready; then
-  ollama serve >"$root/ollama.log" 2>&1 &
+  OLLAMA_NUM_PARALLEL="${OLLAMA_NUM_PARALLEL:-2}" ollama serve >"$root/ollama.log" 2>&1 &
   server=$!
   trap 'kill "$server" 2>/dev/null || true' EXIT
   for i in {1..30}; do ready && break; sleep 1; done
