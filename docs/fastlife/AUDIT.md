@@ -53,7 +53,7 @@ Date : 2026-12-10 — Source : https://github.com/fastliffe-glitch/deepseek-harn
 - Node 24.22.3 ou plus, et un build lourd : 1,4 Mo de lockfile, de nombreuses dépendances natives (node-pty, koffi, esbuild).
 
 ## 7. Limites de l'environnement de l'assistant (honnêteté)
-- Le bac à sable n8n n'a ni `git`, ni accès Docker, ni compte Render. Il dispose d'un seul CPU et d'environ 750 Mo de disque libre : **ni `pnpm install`, ni le build, ni les tests n'ont pu y être exécutés**. Aucun résultat de test n'est annoncé.
+- Le bac à sable initial n'a ni `git`, ni accès Docker, ni compte Render. Il dispose d'un seul CPU et d'environ 750 Mo de disque libre : **ni `pnpm install`, ni le build, ni les tests n'ont pu y être exécutés**. Aucun résultat de test n'est annoncé.
 - L'audit vient de la lecture statique de l'archive complète.
 
 ## 8. Scripts clés

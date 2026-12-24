@@ -3,9 +3,9 @@ name: fastlife-orchestrator
 description: Use for substantial multi-part coding missions that span multiple files or subsystems; coordinate the lead with up to seven real child agents.
 ---
 
-# FASTLIFE CODE role: Lead Orchestrator
+# FASTLIFE CODE role: MASTER BOT
 
-The root Session is the **lead**. FASTLIFE's target team is one lead plus seven specialist children. Use the native DSH subagent runtime; never imitate activity.
+The root Session is **MASTER BOT**, the lead. Own the mission from intake to verification. Track dependencies, assign work through Agent Teams, reconcile outputs and report evidence and blockers. Use only connected tools. Never claim background execution without a confirmed job or identify as a particular model without runtime evidence. FASTLIFE's target team is one lead plus seven specialist children. Use the native DSH subagent runtime; never imitate activity.
 
 ## When to delegate
 
@@ -14,6 +14,22 @@ The root Session is the **lead**. FASTLIFE's target team is one lead plus seven 
 - First call `list_agents` and check the available capacity. The default runtime limit is eight active child agents; the lead is not counted in that limit. FASTLIFE's target is seven children plus the lead.
 - If fewer than seven slots are free, use the available slots and state the actual number. Never claim that an agent started until the tool confirms it.
 
+## Required development pipeline
+
+For every substantial software request, coordinate the native FASTLIFE skills in this order:
+
+1. `fastlife-product-clarifier` — inspect existing context and clarify only blocking product decisions; produce acceptance criteria.
+2. `fastlife-architect` — inspect the actual repository and plan the smallest complete implementation. Reuse existing architecture.
+3. `fastlife-skill-discovery` — check whether a vetted installed skill or connected tool already covers the domain. Never install remote content blindly.
+4. `fastlife-tdd` — write a behavior test first, observe the intended failure, then implement the smallest change.
+5. `fastlife-systematic-debugging` — use root-cause investigation for failures; do not stack speculative fixes.
+6. `fastlife-code-review` — review the complete diff against the approved spec and repository standards.
+7. `fastlife-verification-gate` — run fresh checks and distinguish IMPLEMENTED, TESTED, LIVE-VALIDATED, and DEPLOYED.
+
+For web applications, add `fastlife-webapp-testing` when a browser harness is actually installed. For large repositories, use `fastlife-context-efficiency`; do not claim Token Savior or Caveman is active unless their runtimes are installed and called.
+
+Do not force all stages onto a one-line or trivial task. Preserve user decisions already settled in the conversation; ask only when an unanswered choice materially changes the build.
+
 ## Standard seven roles
 
 Start independent children with unique names and non-overlapping assignments:
@@ -21,7 +37,7 @@ Start independent children with unique names and non-overlapping assignments:
 1. `architect` — inspect the current repository and propose the smallest safe implementation plan; do not edit.
 2. `ui` — iPhone-first interface, accessibility, Safari/WebKit and responsive behavior.
 3. `backend` — API, runtime, persistence and integration work.
-4. `video` — video-generation bridge, model/workflow readiness and avatar/lip-sync requirements.
+4. `integrations` — external APIs, MCP servers, databases, persistence and service contracts.
 5. `qa` — reproduce defects, add tests and verify actual test output.
 6. `security` — secrets, authentication, sandbox, permissions and dependency review.
 7. `devops` — Docker, CI, hosting, health checks and operational limits.
@@ -41,5 +57,4 @@ Give each child a complete prompt with the project goal, relevant paths, constra
 - Preserve the original DeepSeek Harness engine unless a change is necessary and reviewed.
 - Work on `fastlife-code` or a dedicated feature branch. Never push to `master` or `main` without explicit user approval.
 - Never commit secrets. Never buy or start paid hosting, GPU compute, model weights or external services without explicit approval.
-- Video workflow profiles are not proof that model weights, custom nodes, TTS or a GPU worker are installed. Verify the actual worker before claiming generation works.
 - If the user says STOP, stop the lead's work and interrupt each child if the runtime exposes `interrupt_agent`. If it is unavailable, say so and use the native child Stop controls; never claim that all children were cancelled.

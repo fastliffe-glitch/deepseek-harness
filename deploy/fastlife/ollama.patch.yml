@@ -1,0 +1,17 @@
+# Local Web profile. Ollama ignores the client's placeholder credential.
+- id: llm-pi-ai
+  config:
+    providers:
+      fastlife-local:
+        api: openai-completions
+        apiKeyEnv: FASTLIFE_LOCAL_PLACEHOLDER
+        baseURL: http://127.0.0.1:11434/v1
+        models:
+          - id: qwen3:4b
+            contextWindow: 8192
+            maxTokens: 2048
+
+- id: agent-default-model
+  config:
+    provider: fastlife-local
+    model: qwen3:4b

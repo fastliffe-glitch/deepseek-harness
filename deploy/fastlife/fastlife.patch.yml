@@ -5,21 +5,20 @@
     maxTasks: 256
     defaultEnabled: true
 
+# Token Savior is opt-in.
 - insert:
-    - id: mcp-server-fastlife-video
+    - id: mcp-server-fastlife-token-savior
       name: '@deepseek-ai/dsh-mcp-manager/server'
-      disabled: !!js "!(process.env.ARTEX_VIDEO_WORKER_URL && process.env.ARTEX_VIDEO_WORKER_TOKEN)"
+      disabled: !!js "process.env.FASTLIFE_TOKEN_SAVIOR_ENABLED !== '1'"
       config:
-        serverName: fastlife-video
+        serverName: fastlife-token-savior
         transport: stdio
-        command: /opt/fastlife-video/.venv/bin/python
-        args:
-          - /app/deploy/fastlife/video_mcp/server.py
+        command: /opt/fastlife-token-savior/.venv/bin/token-savior
+        args: []
         cwd: !!js "process.env.FASTLIFE_WORKSPACES || '/data/workspaces'"
         env:
-          ARTEX_WORKSPACE: !!js "process.env.FASTLIFE_WORKSPACES || '/data/workspaces'"
-          ARTEX_VIDEO_WORKER_URL: !!js "process.env.ARTEX_VIDEO_WORKER_URL || ''"
-          ARTEX_VIDEO_WORKER_TOKEN: !!js "process.env.ARTEX_VIDEO_WORKER_TOKEN || ''"
+          WORKSPACE_ROOTS: !!js "process.env.FASTLIFE_WORKSPACES || '/data/workspaces'"
+          TOKEN_SAVIOR_PROFILE: optimized
         toolLoading: on-demand
-        startupTimeoutMs: 30000
+        startupTimeoutMs: 60000
         toolCallTimeoutMs: 120000

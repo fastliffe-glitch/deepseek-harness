@@ -1,0 +1,83 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FASTLIFE • QG</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#03070c;color:#f5fbff;font:15px system-ui}main{width:min(100%,480px);margin:auto}#map{position:relative;overflow:hidden;aspect-ratio:900/1430}img{width:100%;display:block}button,input,textarea{font:inherit;color:inherit;background:#071729;border:1px solid #367889;border-radius:14px;padding:12px;min-height:44px;cursor:pointer}button:active{background:#15445a}#map button{position:absolute;background:transparent;border:none;border-radius:14px;padding:0}#map button:focus-visible{outline:2px solid cyan}#badge{position:absolute;right:0;top:0;width:24%;height:6%;background:#030607;display:grid;place-items:center;color:#72faff;font:bold 11px system-ui;letter-spacing:1px}#links{pointer-events:none;position:absolute;inset:0;width:100%;filter:drop-shadow(0 0 3px cyan)}#links path{stroke:#9cffff;stroke-width:6;fill:none;stroke-dasharray:12 16;animation:travel .9s linear infinite}
+@keyframes travel{to{stroke-dashoffset:-56}}#map .active{box-shadow:inset 0 0 26px #00eeff99;outline:1px solid #6affff}#map .active:before{content:'';position:absolute;top:5%;left:0;width:100%;height:3px;background:#aaffff;box-shadow:0 0 9px cyan;animation:scan 1.8s ease-in-out infinite alternate}@keyframes scan{to{top:78%}}
+#map .working{position:absolute;inset:0 10% 12%;display:grid;place-items:center;background:radial-gradient(ellipse,#041427 45%,transparent 75%)}#map .working .bot{height:100%;position:absolute}#map button span{position:absolute;bottom:-6%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#061322;color:#9efcff;font:bold 10px system-ui;border-radius:10px;padding:2px 6px}
+section{position:relative;background:linear-gradient(130deg,#0c1928,#02050b);border-top:1px solid #d59936;padding:13px 15px calc(18px + env(safe-area-inset-bottom))}small{color:#ffc450;font:bold 11px system-ui;letter-spacing:1px}h2{font-size:19px;margin:6px 0}#route{color:#a7eaff;font-size:12px;line-height:1.6}nav,form{display:flex;gap:7px;margin-top:12px}nav button{flex:1;font-size:13px;padding:7px}textarea{flex:1;min-width:0;font-size:16px;resize:vertical;cursor:text}form button{background:#87efff;color:#011627;font-weight:bold}dialog{color:white;background:#071522fa;border:1px solid #42e9fb88;border-radius:24px;width:min(94%,460px);max-height:88dvh;padding:18px}dialog::backdrop{background:#010810bb;backdrop-filter:blur(4px)}dialog button{width:100%;margin-top:8px}pre,p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;color:#d4e5f6;font:15px/1.5 system-ui}#close{position:sticky;bottom:0;background:#112940}#pilot{float:right;width:68px;height:68px;display:none}#pilot.busy{display:block}
+.bot{width:120px;display:block;margin:auto;overflow:visible;--accent:#56ebff}.head{transform-origin:60px 60px;animation:nod 4s infinite ease-in-out}.eyes{transform-origin:60px 36px;animation:blink 4.1s infinite}.left,.right{transform-origin:33px 69px}.right{transform-origin:87px 69px}.busy .left,.busy .right{animation:work .64s infinite alternate ease-in-out}.busy .right{animation-delay:-.42s;animation-direction:alternate-reverse}.busy .head{animation-duration:1.45s}.hello .right{animation:wave .55s 3 alternate}.busy .meter{animation:meter .8s infinite alternate;transform-origin:60px 96px}
+@keyframes meter{to{transform:scaleX(.25)}}@keyframes wave{to{transform:rotate(-125deg)}}@keyframes nod{25%{transform:rotate(-7deg) translateY(3px)}65%{transform:rotate(6deg)}}@keyframes blink{0%,44%,50%,100%{transform:scaleY(1)}47%{transform:scaleY(.08)}}@keyframes work{to{transform:rotate(33deg)}}[hidden]{display:none!important}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<main><div id="map"><img src="scene.png" alt="Quartier général de FASTLIFE"><div id="badge">HORS LIGNE</div><svg id="links" viewBox="0 0 900 1430"></svg></div>
+<section><div id="pilot"></div><small id="state">FASTLIFE • QUARTIER GÉNÉRAL</small><h2 id="title">Bienvenue, Père.</h2><div id="route">Touche un robot pour lui parler.</div>
+<form><textarea rows="1" maxlength="2000" required placeholder="Donne une mission…" aria-label="Mission"></textarea><button>Envoyer</button></form>
+<nav><button id="auto">Équipe auto</button><button id="result">Résultats</button><button id="history">Journal</button><button id="stop" hidden>Arrêter</button></nav>
+<p id="notice"></p></section></main>
+<dialog><div id="body"></div><button id="close">Retour au QG</button></dialog>
+<script>
+const $=s=>document.querySelector(s), names=['MASTER BOT','CODER BOT','DEV BOT','TEST BOT','ARTEX BOT','SECURITY BOT','RESEARCH BOT','DATA BOT','BOT TRADING FASTLIFE','BOT CEO ENTREPRISE'], short=['MASTER','CODER','DEV','TEST','ARTEX','SECURITY','RESEARCH','DATA','TRADING','CEO'], jobs=['Coordination et synthèse','Écriture de code','Préparation du déploiement','Conception de tests','Analyse défensive de journaux','Protection des accès','Comparaison de pistes','Analyse des données fournies','Simulation et stratégie','Étude commerciale']
+const status={done:'Terminée',running:'En cours',error:'Erreur',cancelled:'Arrêtée',interrupted:'Interrompue'}
+const token=location.hash.slice(1), preview=location.protocol==='file:'||!location.protocol.startsWith('http'),buttons=[],dialog=$('dialog')
+let job=null,list=[],selected=null,view='',online=false,revision=-1,reading=false
+function robot(id){
+ const color=['#61f7ff','#5bb6ff','#80d7ff','#ffbf44','#ff6161','#72f7ff','#c991ff','#65adff','#42ffc0','#ffbe55'][id]
+ return '<svg class="bot" viewBox="0 0 120 112" style="width:100%;max-width:130px;--accent:'+color+'"><path fill="#55718b" stroke="#cfdef4" d="M32 65Q60 52 88 65L78 95H42Z"/><path fill="#132030" d="M39 66H81L70 89H50Z"/><path fill="var(--accent)" d="M49 70H71L60 79Z"/><g stroke="#c0d3e6" stroke-width="11" stroke-linecap="round" fill="none"><path class="left" d="M33 69L18 82L35 91"/><path class="right" d="M87 69L102 82L85 91"/></g><g class="head"><rect x="22" y="12" width="76" height="49" rx="18" fill="#b9cddd" stroke="white"/><rect x="27" y="20" width="66" height="34" rx="13" fill="#031326" stroke="#536880" stroke-width="3"/><g class="eyes" fill="var(--accent)"><rect x="41" y="28" width="8" height="17" rx="4"/><rect x="71" y="28" width="8" height="17" rx="4"/></g></g><rect x="10" y="95" width="100" height="5" class="meter" fill="var(--accent)" rx="2"/></svg>'
+}
+function el(tag,text,fn){let n=document.createElement(tag);n.textContent=text;if(fn)n.onclick=fn;$('#body').append(n);return n}
+function show(v){view=v;$('#body').replaceChildren();if(!dialog.open)dialog.showModal()}
+function focusBot(i){
+ show(i);let a=el('div','');a.innerHTML=robot(i);a.className=active()===i?'busy':'hello'
+ el('small',jobs[i]);el('h2',names[i]);let s=job?.steps.findLast(x=>x.id===i)
+ el('p',s?s.task+' · '+(s.end?'Étape terminée':status[job.status]):'Bienvenue, Père. Aucune tâche active.')
+ el('pre',s?.text||'').id='stream'
+ if(!preview)el('button','Confier une mission',()=>{selected=i;$('#auto').textContent=short[i]+' ×';dialog.close();$('textarea').focus()})
+}
+function report(j,live=false){show(live?'live':'archive');if(!j){el('p','Aucune mission enregistrée.');return}
+ el('small',status[j.status]+' · '+new Date(j.start).toLocaleString('fr'));el('h2',j.q);if(j.error)el('p',j.error)
+ for(const s of [...j.steps].reverse()){el('small',names[s.id]+(s.truncated?' · Réponse tronquée':''));el('p',s.task);el('pre',s.text||'En attente de réponse…')}
+}
+const active=()=>(online||preview)&&job?.status==='running'?job.steps.at(-1)?.id:undefined
+names.forEach((name,i)=>{const b=document.createElement('button');b.setAttribute('aria-label',name);b.style.cssText=i?'left:'+((i-1)%3*33.33+1)+'%;width:31.3%;top:'+(41+Math.floor((i-1)/3)*17.65)+'%;height:14%':'left:20%;width:60%;top:10%;height:29%';b.onclick=()=>focusBot(i);$('#map').append(b);buttons.push(b)})
+function draw(){
+ const id=active(),busy=(online||preview)&&job?.status==='running',s=job?.steps.at(-1)
+ $('#badge').textContent=online?'QG LOCAL':preview?'APERÇU':'HORS LIGNE'
+ $('#state').textContent=preview?'SIMULATION · HORS LIGNE':!online?'AUCUN MOTEUR CONNECTÉ':job?status[job.status]+' · '+job.steps.length+'/'+job.route.length:'QG LOCAL · EN ATTENTE'
+ $('#title').textContent=busy&&s?names[id]+' • '+s.task:job?.q||'Bienvenue, Père.'
+ $('#route').textContent=job?job.route.map((x,k)=>short[x]+(job.steps[k]?.end?' ✓':'')).join(' → '):'Touche un robot pour lui parler.'
+ $('#stop').hidden=preview||!busy;$('form button').disabled=busy||!online
+ $('#notice').textContent=preview?'Aperçu tactile hors ligne. Les gestes sont simulés.':!online?'Ouvre le lien privé du Terminal pour te connecter.':job?.error||'Qwen3 4B · Texte uniquement · 20 missions conservées sur le Mac.'
+ buttons.forEach((b,i)=>{b.classList.toggle('active',id===i);const key=id===i?'work':job?.steps.some(x=>x.id===i&&x.end)?'end':'idle';if(b.dataset.key!==key){b.dataset.key=key;b.innerHTML=key==='work'?'<div class="working busy">'+robot(i)+'</div><span>'+short[i]+' · En cours</span>':key==='end'?'<span>✓</span>':''}})
+ let pilot=$('#pilot');pilot.className=id===undefined?'':'busy'
+ if(pilot.dataset.id!==String(id)){pilot.dataset.id=String(id);pilot.innerHTML=id===undefined?'':robot(id)}
+ const point=i=>i?[154+(i-1)%3*295,790+Math.floor((i-1)/3)*253]:[450,562]
+ const previous=job?.steps.at(-2)?.id,link=String(id)+'/'+previous
+ if($('#links').dataset.key!==link){
+ $('#links').dataset.key=link;$('#links').innerHTML=''
+ if(id!==undefined&&previous!==undefined){let [x,y]=point(previous),[u,v]=point(id),via=u>=450?882:18
+ $('#links').innerHTML='<path d="M'+x+' '+y+(v===y?'':' H'+via+' V'+v)+' H'+u+'"/>'}}
+ if(dialog.open&&view==='live'){let y=dialog.scrollTop;report(job,true);dialog.scrollTop=y}
+ if(dialog.open&&typeof view==='number'&&$('#stream')){let step=job?.steps.findLast(x=>x.id===view);$('#stream').textContent=step?.text||'';$('#body div').className=view===id?'busy':'';$('#body p').textContent=step?step.task+' · '+(step.end?'Étape terminée':status[job.status]):'Aucune tâche active.'}
+}
+async function api(url,data){const r=await fetch(url,{headers:{Authorization:'Bearer '+token},method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error(r.status===409?'Une mission est déjà en cours.':'Connexion impossible.');return r.json()}
+async function poll(){if(reading||!token||preview)return;reading=true;try{const d=await api('/state');if(!online||d.rev!==revision){online=true;job=d.job;list=d.list;revision=d.rev;draw()}}catch{online=false;draw()}finally{reading=false}}
+$('form').onsubmit=async e=>{e.preventDefault();let q=$('textarea').value.trim();if(!q||!online)return;try{await api('/mission',{q,id:selected});$('textarea').value='';await poll()}catch(e){$('#notice').textContent=e.message}}
+$('#auto').onclick=()=>{selected=null;$('#auto').textContent='Équipe auto';$('textarea').placeholder='Mission à répartir…'}
+$('#result').onclick=()=>report(job,true)
+$('#stop').onclick=async()=>{try{await api('/stop',{});poll()}catch{draw()}}
+$('#history').onclick=()=>{show('history');el('h2','Journal local');if(!list.length)el('p','Aucune mission.');list.forEach(j=>el('button',status[j.status]+' · '+j.q.slice(0,65),async()=>{try{report(await api('/history/'+j.start))}catch{el('p','Journal indisponible')}}))}
+$('#close').onclick=()=>dialog.close()
+let demoTimer
+function demo(){
+ clearTimeout(demoTimer)
+ job={q:'Créer une application · démo',route:[0,1,2,3,0],steps:[],status:'running',start:Date.now()}
+ const tasks=['Je prépare la mission, Père.','Rédaction du code','Préparation du lancement','Relecture et tests','Synthèse pour le Père']
+ function advance(){
+  const n=job.steps.length
+  if(n)job.steps[n-1].end=Date.now()
+  if(n===5){job.status='done';draw();return}
+  job.steps.push({id:job.route[n],task:tasks[n],text:'Exemple animé, aucun travail réellement exécuté.'})
+  draw();demoTimer=setTimeout(advance,3400)
+ }
+ advance()
+}
+if(preview){$('#auto').textContent='Rejouer';$('#auto').onclick=demo;$('form').hidden=true;demo()}else draw();poll();if(!preview)setInterval(poll,900)
+</script></html>
