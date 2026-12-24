@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
-import {createHQ,route,missionBatches} from './server.mjs'
+import {createHQ,route,missionBatches,MAX_PROMPT_CHARS} from './server.mjs'
 import {setTimeout as wait} from 'node:timers/promises'
 test('rôles et routage',()=>{
  for(let i=1;i<=9;i++)assert.deepEqual(route('',i),[0,i,0])
@@ -98,4 +98,27 @@ test('accès Tailscale propriétaire et protection des mutations',async t=>{
  assert.equal((await fetch(base+'/state',{headers:{authorization:'Bearer secret'}})).status,200)
  assert.equal((await fetch(base+'/stop',{method:'POST',headers:{...who,origin:'https://other.example.test','Content-Type':'application/json'},body:'{}'})).status,403)
  assert.equal((await fetch(base+'/stop',{method:'POST',headers:{...who,origin:'https://hq.example.test','Content-Type':'application/json'},body:'{}'})).status,200)
+})
+
+test('prompt long intact, limite explicite et choix de longueur de réponse',async t=>{
+ const db=mkdtempSync(tmpdir()+'/fl-prompt-')+'/missions.json'
+ let calls=[]
+ const request=async(url,opt)=>{
+ if(url.endsWith('tags'))return Response.json({models:[{name:'qwen2.5-coder:3b'}]})
+ calls.push(JSON.parse(opt.body))
+ return new Response(JSON.stringify({message:{content:'Réponse'},done:true})+'\n')
+ }
+ const s=createHQ({token:'key',db,html:'HQ',request})
+ await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(()=>s.close())
+ const api=(url,data)=>fetch('http://127.0.0.1:'+s.address().port+url,{method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,headers:{authorization:'Bearer key'}})
+ const q='Début du prompt\n'+'X'.repeat(MAX_PROMPT_CHARS-22)+'\nFIN!'
+ assert.ok(q.length>10000&&q.length<=MAX_PROMPT_CHARS)
+ const r=await api('/mission',{q,id:0,detail:'deep'});assert.equal(r.status,202)
+ let state;for(let i=0;i<100;i++){state=await (await api('/state')).json();if(state.job.status!=='running')break;await wait(10)}
+ assert.equal(state.job.status,'done');assert.equal(state.job.q,q);assert.equal(state.job.detail,'deep');assert.equal(state.maxPromptChars,16000)
+ assert.ok(calls[0].messages[1].content.includes(q));assert.equal(calls[0].options.num_predict,1200)
+ const bad=await api('/mission',{q:'a'.repeat(MAX_PROMPT_CHARS+1),id:0});assert.equal(bad.status,413);assert.match((await bad.json()).error,/16000/)
+ assert.equal((await api('/mission',{q:'test',detail:'bad'})).status,400)
+ assert.equal((await api('/mission',{q:'test',id:900})).status,400)
+ assert.equal(JSON.parse(readFileSync(db,'utf8'))[0].q,q)
 })
