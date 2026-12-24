@@ -34,6 +34,8 @@ test('HTTP local, flux, historique, annulation et refus',async t=>{
  const state=async()=> (await (await api('/state')).json()).job
  async function end(status){for(let i=0;i<100;i++){if((await state()).status!=='running')break;await wait(10)}assert.equal((await state()).status,status)}
  assert.equal((await api('/state',null,'bad')).status,401)
+ assert.equal((await (await api('/manifest.webmanifest')).json()).display,'standalone')
+ assert.match(await (await api('/icon.svg')).text(),/<svg/)
  assert.equal((await api('/mission',{q:' '})).status,400)
  assert.equal((await api('/mission',{q:'application'})).status,202)
  await end('done');assert.equal(calls.length,5);assert.match(calls[1].messages[1].content,/Étape valide/)
@@ -82,4 +84,18 @@ test('contributions concurrentes, synthèse après jointure, historique complet'
  for(let i=0;i<21;i++){assert.equal((await api('/mission',{q:'test '+i,id:0})).status,202);await finish('done')}
  assert.equal((await state()).list.length,23)
  assert.equal(JSON.parse(readFileSync(db,'utf8')).length,23)
+})
+
+test('accès Tailscale propriétaire et protection des mutations',async t=>{
+ const db=mkdtempSync(tmpdir()+'/fl-owner-')+'/missions.json'
+ const s=createHQ({html:'HQ',db,token:'secret',tailnetLogin:'owner@example.test',tailnetHost:'hq.example.test',request:async()=>Response.json({models:[]})})
+ await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(()=>s.close())
+ const base='http://127.0.0.1:'+s.address().port
+ const who={'tailscale-user-login':'owner@example.test'}
+ assert.equal((await fetch(base+'/state')).status,401)
+ assert.equal((await fetch(base+'/state',{headers:{'tailscale-user-login':'other@example.test'}})).status,401)
+ assert.equal((await fetch(base+'/state',{headers:who})).status,200)
+ assert.equal((await fetch(base+'/state',{headers:{authorization:'Bearer secret'}})).status,200)
+ assert.equal((await fetch(base+'/stop',{method:'POST',headers:{...who,origin:'https://other.example.test','Content-Type':'application/json'},body:'{}'})).status,403)
+ assert.equal((await fetch(base+'/stop',{method:'POST',headers:{...who,origin:'https://hq.example.test','Content-Type':'application/json'},body:'{}'})).status,200)
 })
